@@ -782,6 +782,23 @@
       });
     }
     dress();
+    /* gli a capo diventano paragrafi, come in un libro */
+    function paras(cell) {
+      if (cell.getAttribute("data-i2pp") || q(".inc-ds, .inc-sheet, .inc-faces", cell)) return;
+      cell.setAttribute("data-i2pp", "1");
+      var BLOCK = /^(DIV|P|BLOCKQUOTE|TABLE|UL|OL|H[1-6]|HR|PRE|CENTER|SECTION|ASIDE|FIGURE|DETAILS|IFRAME)$/;
+      var out = [], cur = null;
+      function flush() { if (cur && (cur.textContent.trim() || q("img, svg, iframe", cur))) out.push(cur); cur = null; }
+      [].slice.call(cell.childNodes).forEach(function (n) {
+        if (n.nodeType === 1 && n.tagName === "BR") { flush(); return; }
+        if (n.nodeType === 1 && BLOCK.test(n.tagName)) { flush(); out.push(n); return; }
+        if (n.nodeType === 8) return;
+        if (!cur) { cur = d.createElement("p"); cur.className = "i2-p"; }
+        cur.appendChild(n);
+      });
+      flush();
+      out.forEach(function (n) { cell.appendChild(n); });
+    }
     function tidy() {
       qa(".topic li.post").forEach(function (p) {
         if (p.getAttribute("data-i2s")) return;
@@ -791,6 +808,7 @@
         if (cell) {
           var n = cell.firstChild;
           while (n && ((n.nodeType === 3 && !n.nodeValue.trim()) || (n.nodeType === 1 && n.tagName === "BR"))) { var nx = n.nextSibling; n.parentNode.removeChild(n); n = nx; }
+          if (!sheets && !p.classList.contains("inc-comp-post")) paras(cell);
         }
         /* il piede del post: la frase del personaggio, e «cita insieme» */
         var bt = q("tr.title2.bottom td.right", p);
@@ -818,10 +836,50 @@
     }
   }
 
+  /* =================================================================
+     LE PAGINE DI SERVIZIO: scrivere, cercare, l'albo, la posta, il baule
+     ================================================================= */
+  function servicePage() {
+    var B = d.body, U = I.u || {};
+    if (q("#i2bx") || /^(board|forum|topic)$/.test(B.id) || /(^|\s)error(\s|$)/.test(B.className) || q("#inc-gate")) return;
+    var act = String((U.param && U.param("act")) || "").toLowerCase(), code = String((U.param && U.param("CODE")) || "");
+    if (!act || act === "profile") return;
+    var N = I.NAMES || {}, f = (U.param && U.param("f")) || "", t = (U.param && U.param("t")) || "";
+    var navs = qa(".container > ul.nav li a").map(txt), topicName = t ? navs[navs.length - 1] || "" : "";
+    var o = { k: "", title: "", lead: "", art: ART_OFF };
+    var albo = q(".inc-albo-h");
+    if (act === "post") {
+      o.title = code === "00" ? "Nuova discussione" : code === "08" ? "Modifica il messaggio" : code === "06" ? "Rispondi citando" : "Rispondi";
+      o.lead = topicName ? "In «" + topicName + "»" : (N[f] ? "In " + N[f] : "");
+      o.art = U.isGame && U.isGame(f) ? ART_GAME : ART_OFF;
+    } else if (act === "search") { o.title = "Accio"; o.lead = "Una sezione, un personaggio, una giocata: chiamala per nome e arriva."; }
+    else if (act === "members") { o.title = "L’albo degli iscritti"; o.lead = "Tutti i maghi e le streghe che firmano queste pagine."; }
+    else if (act === "online") { o.title = "Chi c’è al castello"; o.lead = "Chi sta leggendo in questo momento, e quale pagina ha aperto."; }
+    else if (act === "msg") { o.title = code === "4" ? "Scrivi una lettera" : "La Gufiera"; o.lead = "Lettere private: arrivano col gufo, restano tra voi."; }
+    else if (act === "usercp") { o.title = "Il tuo baule"; o.lead = "Impostazioni, avatar, firma e notifiche."; }
+    else if (act === "track") { o.title = "Le discussioni che segui"; o.lead = "Ti arriva un gufo a ogni risposta."; }
+    else if (act === "login") return;
+    else { o.title = txt(q(".container h2.mtitle")) || (d.title.split(" - ")[0] || "Incantatio"); }
+    if (albo) { hide(albo); }
+    var cr = ['<a href="/">Incantatio</a>'];
+    if (f && N[f]) cr.push('<a href="/?f=' + esc(f) + '">' + esc(N[f]) + "</a>");
+    if (t && topicName) cr.push('<a href="/?t=' + esc(t) + '">' + esc(topicName) + "</a>");
+    B.classList.add("i2-svc", "i2-svc-" + act);
+    band({ crumbs: cr.join("<i>›</i>"), title: o.title, lead: o.lead, art: o.art, cls: "is-svc" });
+    qa(".container > ul.nav").forEach(hide);
+    /* il modulo di scrittura come la risposta rapida */
+    var send = q(".container > .send");
+    if (send && !send.classList.contains("i2-reply")) {
+      send.classList.add("i2-reply", "i2-full");
+      var tt = q(".skin_tbl > table.mback", send); if (tt) hide(tt);
+    }
+  }
+
   window.DONI_PAGES = function () {
     function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
     safe(sectionPage, "sezione");
     safe(topicPage, "discussione");
+    safe(servicePage, "servizio");
     /* il vecchio selettore a tutto schermo non serve: c'è «Entri come» */
     var kill = function () { qa(".inc-pick").forEach(function (m) { m.remove(); }); };
     kill();
