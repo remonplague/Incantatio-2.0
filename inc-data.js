@@ -1,6 +1,5 @@
-/* Incantatio - compendio (dati). Elenchi tratti dal sistema W.A.N.D.S. (Wands & Wizards, Murphen44):
-   livelli, scuole, tempi e gittate sono quelli del manuale; le descrizioni sono riassunti in italiano
-   scritti per il forum. Per le regole complete vale il manuale originale. */
+/* Incantatio - compendio (dati). Incantesimi, pozioni, piante, creature, talenti e mercato, scritti per il forum.
+   Le meccaniche sono quelle di Incantatio (Forged in the Dark): gradi I-III e azioni, niente dadi da d20. */
 window.INC_DATA = window.INC_DATA || {};
 (function () {
   var SC = { I: "Incanti", M: "Malefici e maledizioni", T: "Trasfigurazione", G: "Guarigione", D: "Divinazione" };
@@ -365,26 +364,26 @@ window.INC_DATA = window.INC_DATA || {};
       R("Nato babbano", "genitori senza magia", "Ha scoperto la magia con una lettera a undici anni. Durante la guerra era un bersaglio; adesso è tollerato, non sempre accolto.", ""),
       R("Magonò", "nato in una famiglia magica, senza magia", "Conosce il mondo magico ma non può usare la bacchetta. Spesso vive ai margini: custode, commesso, parente tenuto nascosto.", "Personaggio giocabile senza scheda di incantesimi: le Caratteristiche restano, la magia no.")
     ] },
-    { k: "Eredità non umane", n: "Sangue antico", intro: "Talenti innati di W.A.N.D.S. (capitolo 6): si scelgono alla creazione del personaggio e vanno motivati nella Storia.", items: [
+    { k: "Eredità non umane", n: "Sangue antico", intro: "Talenti innati: si scelgono alla creazione del personaggio, vanno motivati nella Storia e nel gioco valgono come doti (Forged in the Dark).", items: [
       R("Sangue di gigante", "Giant’s Blood", "Un antenato gigante: corporatura enorme, forza fuori dal comune, una certa resistenza agli incantesimi. Nel 1986 i giganti hanno combattuto con Voldemort, e la gente non lo dimentica.", "Talento innato Giant’s Blood.", "su approvazione"),
       R("Astuzia dei folletti", "Goblin Cunning", "Un antenato folletto: mani abili, occhio per il metallo prezioso e per l’inganno.", "Talento innato Goblin Cunning.", "su approvazione"),
       R("Fascino Veela", "Veela Charm", "Sangue veela, di solito per parte di madre o di nonna: una bellezza che stordisce e, nei momenti di rabbia, qualcosa di più.", "Talento innato Veela Charm.", "su approvazione"),
       R("Metamorfomagus", "Metamorph Magic", "Cambia aspetto a volontà, senza pozioni né bacchetta: capelli, naso, voce. Un dono rarissimo, che si eredita.", "Talento innato Metamorph Magic.", "su approvazione"),
       R("Rettilofono", "Parseltongue", "Parla con i serpenti. Nel mondo magico britannico è il segno di Serpeverde e, per molti, di un mago oscuro.", "Talento innato Parseltongue.", "su approvazione")
     ] },
-    { k: "Doni e discipline", n: "Magie che si imparano (o quasi)", intro: "Capacità rare che arrivano con lo studio, con il talento o con le scuole di magia di W.A.N.D.S.", items: [
+    { k: "Doni e discipline", n: "Magie che si imparano (o quasi)", intro: "Capacità rare che arrivano con lo studio, con il talento o con la propria Disciplina.", items: [
       R("Animagus", "Trasfigurazione", "Si trasforma in un animale, sempre lo stesso, legato alla sua natura. Va registrato al Ministero: chi non lo fa rischia Azkaban.", "Capacità della scuola di magia Trasfigurazione. Registrato o no, va concordato con lo staff.", "su approvazione"),
       R("Legilimens", "Divinazione", "Legge la mente degli altri: emozioni, ricordi, intenzioni. Non è “leggere nel pensiero” come credono i Babbani: è più difficile e più invadente.", "Incantesimo Legilimens (scuola di magia Divinazione).", "su approvazione"),
       R("Occlumante", "Occlumency Training", "Chiude la mente alle intrusioni. Una disciplina fredda e faticosa.", "Talento Occlumency Training.", ""),
       R("Magia senza bacchetta", "Wandless Magic", "Riesce a lanciare incantesimi semplici senza bacchetta. Impressionante, e raramente preciso.", "Talento Wandless Magic.", ""),
       R("Veggente", "Divinazione", "Ha visioni vere, non solo fondi di tè interpretati con fantasia. Le profezie vere nel gioco le scrive lo staff.", "Ruolo, non regola: si gioca con la scuola di magia Divinazione.", "su approvazione"),
-      R("Smaterializzazione", "Apparition", "Sparire e ricomparire altrove. Si impara con un corso a diciassette anni e serve la licenza del Ministero. Il rischio di spaccarsi è reale.", "Lezioni dal livello 9 di W.A.N.D.S.", "dai 17 anni")
+      R("Smaterializzazione", "Apparition", "Sparire e ricomparire altrove. Si impara con un corso a diciassette anni e serve la licenza del Ministero. Il rischio di spaccarsi è reale.", "Corso del Ministero e licenza", "dai 17 anni")
     ] },
     { k: "Condizioni", n: "Pesi da portare", intro: "Talenti che danno qualcosa e tolgono molto. Si giocano con delicatezza e con lo staff.", items: [
       R("Licantropia", "Lycanthropy", "Una notte al mese diventa un lupo e non ricorda chi è. La legislazione anti-lupo mannaro rende quasi impossibile trovare lavoro. La Pozione Antilupo è rara e costosa.", "Talento Lycanthropy.", "su approvazione"),
       R("Vampirismo", "Vampirism", "Raro in Gran Bretagna, temuto ovunque. Vive di notte, ai margini, tra il mondo magico e qualcos’altro.", "Talento Vampirism.", "su approvazione")
     ] },
-    { k: "Case e scuole", n: "Dove sei cresciuto", intro: "In W.A.N.D.S. la Casa (o la scuola) prende il posto della razza: ognuna dà i suoi tratti (capitolo 1 del manuale).", items: [
+    { k: "Case e scuole", n: "Dove sei cresciuto", intro: "La Casa (o la scuola) dice da dove vieni e come guardi la magia: ognuna dà al personaggio un tratto e un modo di stare in scena.", items: [
       R("Grifondoro", "coraggio", "Audacia, cavalleria, una certa tendenza a buttarsi prima di pensare. Torre ovest, la Signora Grassa, rosso e oro.", ""),
       R("Tassorosso", "lealtà", "Pazienza, lealtà, lavoro duro. Accanto alle cucine, giallo e nero. Sottovalutati, sempre.", ""),
       R("Corvonero", "ingegno", "Intelligenza, curiosità, eccentricità. Torre di Corvonero, un indovinello alla porta, blu e bronzo.", ""),
@@ -401,11 +400,11 @@ window.INC_DATA = window.INC_DATA || {};
       "Valuta: 1 Galeone d’oro = 17 Falci d’argento = 493 Zellini di bronzo. Alla Gringott un Galeone vale circa cinque sterline.",
       "Per comprare apri una discussione nella sezione della bottega (il pulsante qui sotto la precompila) e gioca l’acquisto. Il denaro esce dal campo Borsellino della scheda, gli oggetti entrano nel campo Inventario.",
       "Aggiorna tu la scheda dopo la giocata: lo staff controlla quando passa. Le cose molto rare, o vendute sottobanco a Notturn Alley, si concordano prima con lo staff.",
-      "Ogni personaggio comincia con quanto dice il Background di W.A.N.D.S., oppure con 20 Galeoni se lo staff non ha indicato altro."
+      "Ogni personaggio comincia con 20 Galeoni, salvo diversa indicazione dello staff nella scheda approvata."
     ],
     shops: [
       { n: "Olivander", where: "Diagon Alley", f: "65123535", ds: "Fabbricanti di bacchette pregiate dal 382 a.C. È la bacchetta che sceglie il mago.", items: [["Bacchetta nuova", "7 G", "legno e nucleo li decide la bacchetta"], ["Astuccio in pelle", "15 F"], ["Kit di manutenzione", "1 G"], ["Riparazione di una bacchetta incrinata", "3 G", "quando è possibile"]] },
-      { n: "Madama McClan", where: "Diagon Alley", f: "65123535", ds: "Abiti per tutte le occasioni: divise di Hogwarts, mantelli, abiti da cerimonia.", items: [["Divisa scolastica completa", "5 G"], ["Mantello da inverno", "9 G", "W.A.N.D.S.: mantello leggero"], ["Mantello di seta", "25 G"], ["Abito da cerimonia", "12 G"], ["Guanti di pelle di drago", "4 G"], ["Cappello a punta nero", "1 G 4 F"]] },
+      { n: "Madama McClan", where: "Diagon Alley", f: "65123535", ds: "Abiti per tutte le occasioni: divise di Hogwarts, mantelli, abiti da cerimonia.", items: [["Divisa scolastica completa", "5 G"], ["Mantello da inverno", "9 G", "caldo e leggero"], ["Mantello di seta", "25 G"], ["Abito da cerimonia", "12 G"], ["Guanti di pelle di drago", "4 G"], ["Cappello a punta nero", "1 G 4 F"]] },
       { n: "Il Ghirigoro", where: "Diagon Alley", f: "65123535", ds: "Libri dal pavimento al soffitto, alcuni grossi come lastre di pietra, altri piccoli come francobolli.", items: [["Manuale degli incantesimi (un grado)", "2 G"], ["Mille erbe e funghi magici", "1 G 5 F"], ["Gli animali fantastici: dove trovarli", "1 G 3 F"], ["Pozioni e infusi magici", "1 G 9 F"], ["Storia della magia", "1 G 2 F"], ["Diario con lucchetto", "8 F"]] },
       { n: "Lo Speziale", where: "Diagon Alley", f: "65123535", ds: "Barili di roba viscida, vasi di erbe, radici secche, piume e zanne appese al soffitto. L’odore è indimenticabile.", items: [["Kit base per pozioni", "3 G"], ["Ingrediente comune", "3 F", "vedi Pozioni ed Erbologia"], ["Ingrediente non comune", "15 F"], ["Ingrediente raro", "3 G"], ["Ingrediente molto raro", "12 G"], ["Ingrediente leggendario", "da 50 G", "su ordinazione"], ["Fiale di cristallo (dieci)", "6 F"]] },
       { n: "Calderoni Potage", where: "Diagon Alley", f: "65123535", ds: "Calderoni di ogni misura e metallo, alcuni pieghevoli, altri che mescolano da soli.", items: [["Calderone di peltro, misura 2", "2 G"], ["Calderone d’ottone", "4 G"], ["Calderone di rame", "6 G"], ["Calderone pieghevole", "9 G"], ["Bilancia d’ottone", "2 G"]] },
@@ -419,7 +418,7 @@ window.INC_DATA = window.INC_DATA || {};
       { n: "Scrivenshaft", where: "Hogsmeade", f: "65123532", ds: "Penne, pergamene, inchiostri che cambiano colore.", items: [["Rotolo di pergamena", "1 F"], ["Penna d’oca", "3 F"], ["Boccetta di inchiostro", "2 F"], ["Penna prendiappunti", "12 G"], ["Inchiostro che cambia colore", "6 F"]] },
       { n: "Dervish e Banges", where: "Hogsmeade", f: "65123532", ds: "Strumenti magici e riparazioni, in un disordine che solo i proprietari capiscono.", items: [["Spioscopio", "1 G 5 F"], ["Ricordella", "3 G"], ["Telescopio d’ottone", "5 G"], ["Lunascopio", "4 G"]] },
       { n: "I Tre Manici di Scopa", where: "Hogsmeade", f: "65123530", ds: "Caldo, fumoso, affollato: Madama Rosmerta al bancone.", items: [["Burrobirra", "2 F"], ["Acqua di Gilly", "2 F"], ["Idromele invecchiato in botte di quercia", "5 F"], ["Rum di ribes rosso", "4 F"], ["Whisky Incendiario", "6 F"]] },
-      { n: "Magie Sinister", where: "Notturn Alley", f: "65123345", ds: "Oggetti oscuri, maledetti o soltanto rubati. Il commesso ti guarda come se valessi qualcosa.", items: [["Mano della Gloria", "su trattativa", "fa luce solo a chi la tiene"], ["Mantello occultante", "75 G", "W.A.N.D.S.: mantello scudo"], ["Mantello di Demiguise", "400 G"], ["Mantello disilludente", "750 G"], ["Veleni assortiti", "su trattativa", "si concordano con lo staff"]] }
+      { n: "Magie Sinister", where: "Notturn Alley", f: "65123345", ds: "Oggetti oscuri, maledetti o soltanto rubati. Il commesso ti guarda come se valessi qualcosa.", items: [["Mano della Gloria", "su trattativa", "fa luce solo a chi la tiene"], ["Mantello occultante", "75 G", "attutisce gli incantesimi"], ["Mantello di Demiguise", "400 G"], ["Mantello disilludente", "750 G"], ["Veleni assortiti", "su trattativa", "si concordano con lo staff"]] }
     ]
   };
 })();
