@@ -1048,6 +1048,185 @@
 })();
 
 /* =====================================================================
+   Incantatio 2.0 · I GUFI ESPRESSI
+   notifiche dal vivo in basso a sinistra: chi ha appena scritto e dove,
+   «tocca a te», gufi nella Gufiera, nuovi arrivi al castello.
+   Ogni minuto (solo con la pagina in vista) legge la prima pagina del
+   forum e la confronta con l'ultima fotografia salvata nel browser.
+   Gli altri moduli possono mandare un gufo con INC.gufo({...}).
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document, H = d.documentElement;
+  if (!/incantatiogdr\.forumfree\.it$/.test(location.hostname)) return;
+  var LS = "inc2:gufi", EVERY = 60e3, MAX = 3;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function txt(e) { return e ? String(e.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+  function load() { try { return JSON.parse(localStorage.getItem(LS) || "null") || {}; } catch (e) { return {}; } }
+  function save(s) { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (e) {} }
+  function pic(u, w) { u = u || ""; if (/^\d{9,}-/.test(u) && I.PH) u = I.PH(u, w || 120); return u; }
+
+  var OWL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l2.5 2.2A6 6 0 0 1 12 6a6 6 0 0 1 3.5 1.2L18 5v7a6 6 0 0 1-6 7 6 6 0 0 1-6-7z"/><circle cx="9.5" cy="11" r="1.6"/><circle cx="14.5" cy="11" r="1.6"/><path d="M11.2 13.6L12 15l.8-1.4M9 21l1-2M15 21l-1-2"/></svg>';
+  var ICO = {
+    post: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3c-6 1-10 6-12 13l-2 5 3-3c5-1 9-4 11-9-2 0-4 1-5 2 1-3 3-5 5-8z"/></svg>',
+    turn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22V10h6v12M6 22h12M12 10V7"/><path d="M12 1.5c-2 2.2-2 4.2 0 5 2-.8 2-2.8 0-5z"/></svg>',
+    owl: OWL,
+    new: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6a3 3 0 0 1 6 0v6"/></svg>',
+    sys: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>'
+  };
+  var LABEL = { post: "Gufo espresso", turn: "Tocca a te", owl: "La Gufiera", new: "Il castello", sys: "Incantatio" };
+
+  /* ---------- la pila dei gufi ---------- */
+  var stack = null;
+  function host() {
+    if (stack && stack.isConnected) return stack;
+    stack = d.createElement("aside");
+    stack.id = "i2gufi"; stack.className = "i2-gufi";
+    stack.setAttribute("aria-live", "polite"); stack.setAttribute("aria-label", "Gufi espressi");
+    d.body.appendChild(stack);
+    return stack;
+  }
+  function gufo(o) {
+    o = o || {};
+    var k = ICO[o.k] ? o.k : "sys", s = host();
+    var card = d.createElement("div");
+    card.className = "i2-gf is-" + k;
+    var face = o.pic ? '<img src="' + esc(pic(o.pic, 120)) + '" alt="">' : "<b>" + esc((o.name || LABEL[k]).charAt(0)) + "</b>";
+    card.innerHTML = '<header><span class="ic">' + ICO[k] + "</span><span class=\"lb\">" + esc(o.label || LABEL[k]) + '</span><time>ora</time><button type="button" class="x" aria-label="Chiudi">×</button></header>' +
+      '<div class="bd"><span class="av' + (o.pic ? "" : " is-l") + '">' + face + "</span><p>" + (o.html || "") + "</p></div>" +
+      (o.href ? '<a class="go" href="' + esc(o.href) + '">' + esc(o.act || "Apri") + '<i aria-hidden="true">›</i></a>' : "");
+    s.appendChild(card);
+    while (s.children.length > MAX) s.removeChild(s.firstChild);
+    var life = o.life || (k === "turn" ? 16000 : 10000), t0 = Date.now(), left = life, timer = null;
+    function bye() {
+      clearTimeout(timer);
+      card.classList.add("out");
+      setTimeout(function () { if (card.parentNode) card.parentNode.removeChild(card); }, 380);
+    }
+    function run() { t0 = Date.now(); timer = setTimeout(bye, left); card.style.setProperty("--life", left + "ms"); card.classList.remove("held"); }
+    card.addEventListener("mouseenter", function () { clearTimeout(timer); left = Math.max(1500, left - (Date.now() - t0)); card.classList.add("held"); });
+    card.addEventListener("mouseleave", run);
+    q(".x", card).addEventListener("click", bye);
+    requestAnimationFrame(function () { card.classList.add("in"); run(); });
+    return card;
+  }
+  I.gufo = gufo;
+
+  /* ---------- la fotografia della prima pagina ---------- */
+  function meOf(doc) {
+    var a = q(".menuwrap > ul > li:first-child a[class*=\"user\"]", doc) || q(".menuwrap a[href*=\"MID=\"][class*=\"user\"]", doc);
+    var m = a && String(a.className).match(/user(\d+)/);
+    return m ? m[1] : "";
+  }
+  function snap(doc) {
+    var out = { s: {}, owl: 0, last: "", me: meOf(doc) };
+    qa("ul.big_list > li[id^=\"f\"]", doc).forEach(function (li) {
+      var f = li.id.slice(1), zz = q(".zz", li); if (!zz) return;
+      var w = q(".where a", zz), who = q(".who a", zz);
+      if (!w) return;
+      var t = (String(w.getAttribute("href") || "").match(/[?&]t=(\d+)/) || [])[1] || "";
+      var mid = who ? (String(who.className).match(/user(\d+)/) || [])[1] || "" : "";
+      out.s[f] = { k: txt(q(".when", zz)) + "|" + t, t: t, ti: txt(w), who: txt(who), mid: mid, sec: txt(q("h3.web a", li)) || txt(q("h3.web", li)) };
+    });
+    var m = q(".menuwrap a[href*=\"act=Msg\"]", doc);
+    out.owl = +((txt(m).match(/\d+/) || [0])[0]);
+    var nw = qa("ul.stats a", doc).filter(function (x) { return /act=Profile/.test(x.getAttribute("href") || "") && !x.closest("ol.users"); }).pop();
+    out.last = nw ? txt(nw) : "";
+    return out;
+  }
+
+  /* ---------- i turni: chi ha scritto, tocca a me? ---------- */
+  var KEYS = null;
+  function myKeys(me) {
+    if (KEYS) return KEYS;
+    KEYS = (I.d && I.d.mine ? I.d.mine() : Promise.resolve([])).then(function (l) {
+      var k = {}; (l || []).forEach(function (c) { k["pg:" + c.t] = 1; }); if (me) k["m:" + me] = 1; return k;
+    }).catch(function () { var k = {}; if (me) k["m:" + me] = 1; return k; });
+    return KEYS;
+  }
+  function isGame(f) { var U = I.u || {}; try { return !!(U.isGame && U.isGame(f)); } catch (e) { return false; } }
+
+  function announce(ev, me) {
+    var href = "/?t=" + ev.t + "&view=getlastpost";
+    var where = "«" + esc(ev.ti) + "»" + (ev.sec ? ' <small>' + esc(ev.sec) + "</small>" : "");
+    if (!isGame(ev.f) || !I.turnOf) {
+      gufo({ k: "post", name: ev.who, html: "<b>" + esc(ev.who) + "</b> ha appena scritto in " + where, href: href, act: "Leggi" });
+      return Promise.resolve();
+    }
+    return Promise.all([I.turnOf(ev.t, ev.k), myKeys(me)]).then(function (r) {
+      var tr = r[0], keys = r[1];
+      var name = tr && tr.names ? tr.names[tr.last] || ev.who : ev.who, face = tr && tr.pics ? tr.pics[tr.last] || "" : "";
+      if (tr && tr.next && keys[tr.next]) {
+        var mine = tr.names[tr.next] || "";
+        gufo({ k: "turn", pic: face, name: name, html: "<b>" + esc(name) + "</b> ha risposto in " + where + (mine ? ". Ora la scena aspetta <b>" + esc(mine) + "</b>." : "."), href: href, act: "Scrivi il tuo turno" });
+      } else {
+        gufo({ k: "post", pic: face, name: name, html: "<b>" + esc(name) + "</b> ha appena scritto in " + where, href: href, act: "Leggi" });
+      }
+    }).catch(function () {
+      gufo({ k: "post", name: ev.who, html: "<b>" + esc(ev.who) + "</b> ha appena scritto in " + where, href: href, act: "Leggi" });
+    });
+  }
+
+  function diff(prev, cur) {
+    var me = cur.me || prev.me || "", evs = [];
+    Object.keys(cur.s).forEach(function (f) {
+      var a = prev.s && prev.s[f], b = cur.s[f];
+      if (!a || a.k === b.k || !b.t) return;
+      if (me && b.mid === me) return;
+      evs.push({ f: f, t: b.t, ti: b.ti, who: b.who, sec: b.sec, k: b.k });
+    });
+    var seen = {};
+    evs = evs.filter(function (e) { if (seen[e.t]) return false; seen[e.t] = 1; return true; });
+    var shown = 0, rest = 0;
+    evs.forEach(function (e, i) {
+      if (shown >= 2) { rest++; return; }
+      shown++;
+      setTimeout(function () { announce(e, me); }, 600 + i * 1400);
+    });
+    if (rest) setTimeout(function () { gufo({ k: "post", html: "Altri <b>" + rest + "</b> gufi sono arrivati mentre leggevi.", href: "/?act=Search&CODE=getactive", act: "Discussioni attive" }); }, 600 + shown * 1400);
+    if (cur.owl > (prev.owl || 0)) {
+      setTimeout(function () {
+        var n = cur.owl;
+        gufo({ k: "owl", html: n === 1 ? "Un gufo ti aspetta alla finestra: hai <b>una lettera</b> da leggere." : "Alla finestra ci sono <b>" + n + " gufi</b> con lettere per te.", href: "https://msg.forumfree.it/?act=Msg&CODE=01&c=1089982", act: "Apri la Gufiera" });
+      }, 300);
+    }
+    if (prev.last && cur.last && cur.last !== prev.last) {
+      setTimeout(function () { gufo({ k: "new", name: cur.last, html: "<b>" + esc(cur.last) + "</b> ha appena varcato il portone. Benvenuto al castello!", href: "/?act=Members", act: "L’albo degli iscritti" }); }, 900);
+    }
+  }
+
+  /* ---------- il giro ---------- */
+  var busy = false;
+  function tick(first) {
+    if (busy || d.hidden) return;
+    if (!q(".menuwrap li.i2me, .menuwrap > ul > li:first-child a[class*=\"user\"]")) return; /* solo per chi ha fatto l'accesso */
+    var st = load();
+    if (!first && st.at && Date.now() - st.at < EVERY - 5e3) return; /* un'altra scheda ha appena controllato */
+    busy = true;
+    fetch("/", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (h) {
+      busy = false;
+      if (!h) return;
+      var cur = snap(new DOMParser().parseFromString(h, "text/html"));
+      if (!Object.keys(cur.s).length) return;
+      var prev = load();
+      cur.at = Date.now();
+      save(cur);
+      if (prev.s && prev.me === cur.me && Date.now() - (prev.at || 0) < 3 * 864e5) diff(prev, cur);
+    }).catch(function () { busy = false; });
+  }
+  function start() {
+    if (q("#inc-gate") || /(^|\s)error(\s|$)/.test(d.body.className)) return;
+    var st = load();
+    setTimeout(function () { tick(!st.at || Date.now() - st.at > 20e3); }, 2200);
+    setInterval(function () { tick(false); }, EVERY);
+    d.addEventListener("visibilitychange", function () { if (!d.hidden) tick(false); });
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", start); else start();
+})();
+
+/* =====================================================================
    INCANTATIO · motore della skin (v5, "Inchiostro")
    Gran Bretagna magica, 1986. Bianco e nero: Nox (inchiostro su nero)
    e Lumos (inchiostro su carta). Tutto il forum come una gazzetta
