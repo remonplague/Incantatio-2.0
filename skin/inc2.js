@@ -854,9 +854,11 @@
       var html = '<div class="i2-mini i2-ucard g-' + gk + '">' +
         '<a class="i2-uav" href="' + esc(prof) + '" aria-label="Profilo di ' + esc(nick) + '"' + (GNAME[gk] ? ' title="' + esc(GNAME[gk]) + '"' : "") + ">" + (avu ? '<img src="' + esc(avu) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<b class="i2-ini">' + esc(nick.charAt(0) || "?") + "</b>") + ufx(gk) + "</a>" +
         "<h4>" + esc(nick) + "</h4>" + (grp ? '<span class="i2-ribbon i2-gr-' + gk + '">' + esc(grp) + "</span>" : "") +
+        '<button type="button" class="i2-ubc" data-i2bc="' + (mid && mid === (I.u && I.u.myId ? I.u.myId() : "") ? "me" : "lib") + '" data-nick="' + esc(nick) + '" data-mid="' + esc(mid) + '" data-posts="' + esc(txt(q(".u_posts dd", det))) + '" title="I Boccini di ' + esc(nick) + '">' + (I.SNITCH || "") + "<b>…</b><span>Boccini</span></button>" +
         '<div class="i2-upl" hidden>I suoi personaggi</div><div class="i2-upgs"></div>' +
         '<div class="i2-acts"><a href="' + esc(prof) + '">Profilo</a>' + (mid ? '<a href="/?act=Msg&amp;CODE=4&amp;MID=' + esc(mid) + '">Gufo</a>' : "") + "</div></div>";
       det.insertAdjacentHTML("afterbegin", html);
+      if (I.boccini) I.boccini({ nick: nick, mid: mid, posts: txt(q(".u_posts dd", det)) }).then(function (b) { var x = q(".i2-ubc b", det); if (x) x.textContent = b.tot; });
       if (mid && I.d && I.d.chars) I.d.chars(function (c) { return String(c.mid) === mid && (c.status === "approvata" || c.status === "png"); }).then(function (l) {
         if (!l || !l.length) return;
         var box = q(".i2-ucard .i2-upgs", det), lb = q(".i2-ucard .i2-upl", det), cols = [];
@@ -878,8 +880,8 @@
           '<path class="i2-ufx-line" d="' + ARCH + '"/>' +
           '<path class="i2-ufx-trail" pathLength="100" d="' + ARCH + '"/>' +
           '<g class="i2-ufx-snitch">' + mo("10s") +
-          '<g class="w"><path d="M0 -2C-4 -9 -13 -12 -17 -9C-13 -7 -8 -4 -2 -1z"/><path d="M0 2C-4 9 -13 12 -17 9C-13 7 -8 4 -2 1z"/></g>' +
-          '<circle r="4.6" fill="url(#i2snb)"/><path class="sh" d="M-2.6 -2.2A3.4 3.4 0 0 1 2.4 -2.6"/></g>';
+          '<g transform="scale(1.55)"><g class="w"><path d="M0 -2C-4 -9 -13 -12 -17 -9C-13 -7 -8 -4 -2 -1z"/><path d="M0 2C-4 9 -13 12 -17 9C-13 7 -8 4 -2 1z"/></g>' +
+          '<circle r="4.6" fill="url(#i2snb)"/><path class="sh" d="M-2.6 -2.2A3.4 3.4 0 0 1 2.4 -2.6"/></g></g>';
       } else if (gk === "play") {
         o += '<path class="i2-ufx-line dim" d="' + ARCH + '"/><g class="i2-ufx-houses"><path class="i2-ufx-h" pathLength="100" d="' + ARCH + '" style="stroke:var(--plateFg2);stroke-dasharray:30 70;--o:0"/></g>' +
           '<g class="i2-ufx-lumos">' + mo("14s") + '<circle class="halo" r="9"/><circle class="core" r="2.6"/></g>';
@@ -1105,9 +1107,10 @@
     owl: OWL,
     new: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6a3 3 0 0 1 6 0v6"/></svg>',
     sys: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+    floo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9h16v12M2 9h20V6H2zM8 21v-3.5a4 4 0 0 1 8 0V21"/></svg>',
     pix: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9c4 0 6.5 2.6 6.5 6.2S15.5 21 12 21s-6.5-2.2-6.5-5.8S8 9 12 9zM5.5 10c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5M7 5L4 1.5M17 5l3-3.5M12 4.5V1M10 14h.01M14 14h.01M10 17c1 1 3 1 4 0"/></svg>'
   };
-  var LABEL = { post: "Gufo espresso", turn: "Tocca a te", owl: "La Gufiera", new: "Il castello", sys: "Incantatio", pix: "Pix" };
+  var LABEL = { post: "Gufo espresso", turn: "Tocca a te", owl: "La Gufiera", new: "Il castello", sys: "Incantatio", pix: "Pix", floo: "La Metropolvere" };
 
   /* ---------- la pila dei gufi ---------- */
   var stack = null;
@@ -1124,7 +1127,7 @@
     var k = ICO[o.k] ? o.k : "sys", s = host();
     var card = d.createElement("div");
     card.className = "i2-gf is-" + k;
-    var face = o.pic ? '<img src="' + esc(pic(o.pic, 120)) + '" alt="">' : "<b>" + esc((o.name || LABEL[k]).charAt(0)) + "</b>";
+    var face = o.pic ? '<img src="' + esc(pic(o.pic, 120)) + '" alt="">' : k === "floo" ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.2 0-4.8-2.4-4-4.8.6-1.8 2.2-2.4 2.4-4.8 1.8 1.2 2.4 2.6 2.2 4 1-.6 1.4-1.6 1.4-2.6 1.8 1.6 2.4 3.8 1.8 5.4-.6 1.8-2 2.8-3.8 2.8z"/></svg>' : "<b>" + esc((o.name || LABEL[k]).charAt(0)) + "</b>";
     card.innerHTML = '<header><span class="ic">' + ICO[k] + "</span><span class=\"lb\">" + esc(o.label || LABEL[k]) + '</span><time>ora</time><button type="button" class="x" aria-label="Chiudi">×</button></header>' +
       '<div class="bd"><span class="av' + (o.pic ? "" : " is-l") + '">' + face + "</span><p>" + (o.html || "") + "</p></div>" +
       (o.href ? '<a class="go" href="' + esc(o.href) + '">' + esc(o.act || "Apri") + '<i aria-hidden="true">›</i></a>' : "");
@@ -1400,9 +1403,10 @@
       '<button type="button" class="x" data-i2ax aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>' +
       '<div class="i2-acct-b">' + g.list.map(function (gr) {
         return '<section><h3>' + esc(gr.h) + '</h3><div class="g">' + gr.items.map(tile).join("") + "</div></section>";
-      }).join("") + pixSec() + "</div>" +
+      }).join("") + '<section class="i2-acct-bc"><h3>I Boccini</h3><div class="g g3"><button type="button" class="i2-at is-bc" data-i2bc="me"><span class="o">' + (I.SNITCH || svg("star")) + '</span><b><span data-bctot>…</span> Boccini<small>la Bottega e i traguardi</small></b></button></div></section>' + pixSec() + "</div>" +
       (g.logout ? '<footer class="i2-acct-f"><span>Il castello resta acceso anche quando te ne vai.</span>' + tile(g.logout).replace('class="i2-at"', 'class="i2-at out"') + "</footer>" : "") +
       '<svg class="wm" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 94 88H6z"/><circle cx="50" cy="61" r="22"/><path d="M50 6v82"/></svg></div>';
+    if (I.bocciniMe) I.bocciniMe().then(function (b) { var x = q("[data-bctot]", BOX); if (x) x.textContent = b.tot; });
     /* i suoi personaggi, se ne ha */
     if (I.d && I.d.mine) I.d.mine().then(function (l) {
       var box = q(".pgs", BOX); if (!box || !l || !l.length) return;
@@ -2153,12 +2157,12 @@
     row("feather", "Altri contatti", dd("profile-contacts"));
     var sig = q("#tab4", prof), sigH = sig ? sig.innerHTML.replace(/<h3[^>]*>[\s\S]*?<\/h3>/i, "").trim() : "";
     var trk = q("#tab102 ul", prof), visits = trk ? qa("li", trk).map(function (li) { var a = q("a", li), im = q("img", li); return a ? '<a href="' + esc(a.getAttribute("href")) + '">' + (im ? '<img src="' + esc(im.getAttribute("src")) + '" alt="">' : "") + "<span>" + esc(txt(a)) + "</span><small>" + esc(txt(li).replace(txt(a), "").trim()) + "</small></a>" : ""; }).filter(Boolean) : [];
-    var secs = [["pg", "I personaggi", "dietro la bacchetta"], ["gio", "Il giocatore", "dal registro di ForumFree"]];
+    var secs = [["pg", "I personaggi", "dietro la bacchetta"], ["gio", "Il giocatore", "dal registro di ForumFree"], ["bc", "I Boccini", "traguardi e registro"]];
     if (sigH && txt(sig).length > 6) secs.push(["firma", "La firma", "in fondo a ogni lettera"]);
     if (visits.length) secs.push(["vis", "Chi ha sfogliato la tessera", "le ultime visite"]);
     host.innerHTML = '<nav class="i2-pf-tabs">' + secs.map(function (s, i) { return '<a href="#i2pf-' + s[0] + '"' + (i ? "" : ' class="on"') + "><span>" + ["I", "II", "III", "IV"][i] + "</span>" + s[1] + "</a>"; }).join("") + "</nav>" +
       secs.map(function (s) {
-        var body = s[0] === "pg" ? '<div class="i2-pf-pgs"><p class="i2-empty">Si sfoglia il registro…</p></div>' : s[0] === "gio" ? '<div class="i2-pf-grid">' + rows.join("") + "</div>" : s[0] === "firma" ? '<div class="i2-pf-sig">' + sigH + "</div>" : '<div class="i2-pf-vis">' + visits.join("") + "</div>";
+        var body = s[0] === "pg" ? '<div class="i2-pf-pgs"><p class="i2-empty">Si sfoglia il registro…</p></div>' : s[0] === "gio" ? '<div class="i2-pf-grid">' + rows.join("") + "</div>" : s[0] === "bc" ? '<div class="i2-pf-bc"><p class="i2-empty">Si contano i Boccini…</p></div>' : s[0] === "firma" ? '<div class="i2-pf-sig">' + sigH + "</div>" : '<div class="i2-pf-vis">' + visits.join("") + "</div>";
         return '<section class="i2-pf-s" id="i2pf-' + s[0] + '"><div class="i2-hsec"><h2>' + s[1] + '</h2><span class="i2-sc">' + s[2] + "</span></div>" + body + "</section>";
       }).join("");
     var c = prof.parentNode;
@@ -2166,6 +2170,11 @@
     prof.classList.add("i2-gone"); prof.style.setProperty("display", "none", "important");
     qa(".inc-prof-pgs").forEach(function (x) { x.style.setProperty("display", "none", "important"); });
     qa(".container > ul.nav").forEach(function (u) { u.style.setProperty("display", "none", "important"); });
+    /* i Boccini del giocatore */
+    if (I.boccini) I.boccini({ nick: nick, mid: mid, posts: posts }).then(function (b) {
+      var g = q(".i2-pf-bc", host); if (!g) return;
+      g.innerHTML = '<div class="i2-pf-bcb"><span class="sn">' + I.SNITCH + "</span><b>" + b.tot + "</b><span>Boccini</span>" + (mine ? '<button type="button" class="i2-btn dark" data-i2bc="me">Apri la Bottega</button>' : "") + "</div>" + (I.i2boccBook ? I.i2boccBook(b, mine) : "");
+    });
     /* i personaggi: tutti, non uno solo */
     var SYS = window.PZ_SYS;
     if (I.d && I.d.chars) I.d.chars(function (x) { return String(x.mid) === mid; }).then(function (l) {
@@ -2745,7 +2754,7 @@
     var o = load(); o.recent = (o.recent || []).filter(function (x) { return x !== u; }); o.recent.unshift(u); o.recent = o.recent.slice(0, 6); save(o);
   }
 
-  var box = null;
+  var box = null, REG = "", SEL = null;
   function score(x, f) {
     if (!f) return 0;
     var n = fold(x.n), k = x.key;
@@ -2756,21 +2765,70 @@
     var w = f.split(" "), hit = w.filter(function (y) { return y.length > 1 && k.indexOf(y) >= 0; }).length;
     return hit === w.length ? 30 : 0;
   }
-  function row(x, i) {
-    return '<a class="i2-fl-d" href="' + esc(x.u) + '" data-fl="' + esc(x.u) + '" data-fn="' + esc(x.n) + '"' + (i === 0 ? ' aria-selected="true"' : "") + '><span class="o"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11M3 21h18M9 21v-4a3 3 0 0 1 6 0v4"/></svg></span><span class="t"><b>' + esc(x.n) + "</b><small>" + esc(x.sub ? x.sub + " · " + x.g : x.g) + "</small></span></a>";
+  function pic(x) {
+    var P = I.PLACES || {}, O = I.OFF || {}, A = I.AREAS || {}, id = x.f ? ((P[x.f] || [])[1] || (O[x.f] || [])[0]) : x.img;
+    if (!id && x.g) { Object.keys(A).forEach(function (k) { if (A[k].n === x.g) id = A[k].img; }); }
+    return id && I.PH ? I.PH(id, 900) : "";
   }
-  function render(f) {
-    var res = q(".i2-fl-res", box), cur = here();
-    f = fold(f);
-    if (!f) {
-      var o = load(), A = all(), rec = (o.recent || []).map(function (u) { return A.filter(function (x) { return x.u === u; })[0]; }).filter(function (x) { return x && x.u !== cur; });
-      res.innerHTML = (rec.length ? '<section class="i2-fl-g is-rec"><h4>I camini che usi di più</h4><div>' + rec.map(row).join("") + "</div></section>" : "") +
-        places().map(function (g) { return '<section class="i2-fl-g"><h4>' + esc(g.n) + "<small>" + esc(g.s) + "</small></h4><div>" + g.list.filter(function (x) { return x.u !== cur; }).map(function (x) { return row(x, 1); }).join("") + "</div></section>"; }).join("");
+  function regionOf(u) { var hit = ""; places().forEach(function (g) { g.list.forEach(function (x) { if (x.u === u) hit = g.k; }); }); return hit; }
+  function plaque(x, i) {
+    return '<button type="button" class="i2-fl-pl" data-fl="' + esc(x.u) + '" data-i="' + i + '"><b>' + esc(x.n) + "</b>" + (x.sub ? "<small>" + esc(x.sub) + "</small>" : "") + "</button>";
+  }
+  var LIST = [];
+  function showList(list, label) {
+    LIST = list;
+    var pl = q(".i2-fl-pls", box);
+    pl.innerHTML = (label ? '<p class="i2-fl-lab">' + label + "</p>" : "") + (list.length ? list.map(plaque).join("") : '<p class="i2-fl-warn">Le fiamme non riconoscono quel nome. Pronuncia più chiaramente, e attenzione alle sillabe.</p>');
+  }
+  function region(k) {
+    REG = k;
+    qa(".i2-fl-reg button", box).forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-r") === k); });
+    var cur = here(), g = places().filter(function (x) { return x.k === k; })[0];
+    if (k === "rec") {
+      var o = load(), A = all();
+      var rec = (o.recent || []).map(function (u) { return A.filter(function (x) { return x.u === u; })[0]; }).filter(function (x) { return x && x.u !== cur; });
+      showList(rec, "I camini da cui sei passato di recente");
+      preview(rec[0] || null);
       return;
     }
-    if (/^diagonally$|^diagonal ?ly$/.test(f.replace(/ /g, ""))) { res.innerHTML = '<p class="i2-fl-warn">Hai detto «Diagonally»? Le fiamme hanno capito un’altra cosa.</p><section class="i2-fl-g"><div>' + row({ u: "/?f=65123345", n: "Notturn Alley", g: "Londra magica" }, 0) + "</div></section>"; return; }
-    var hits = all().map(function (x) { return [score(x, f), x]; }).filter(function (y) { return y[0] > 0 && y[1].u !== cur; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 8);
-    res.innerHTML = hits.length ? '<section class="i2-fl-g"><div>' + hits.map(function (y, i) { return row(y[1], i); }).join("") + "</div></section>" : '<p class="i2-fl-warn">Nessun camino risponde a «' + esc(f) + "». Pronuncia più chiaramente, e attenzione alle sillabe.</p>";
+    if (!g) return;
+    showList(g.list.filter(function (x) { return x.u !== cur; }), esc(g.s));
+    preview({ n: g.n, s: g.s, g: g.n, img: (I.AREAS && I.AREAS[k] ? I.AREAS[k].img : ((I.OFF || {})["65116940"] || [])[0]) });
+  }
+  var PT = 0;
+  function preview(x) {
+    var v = q(".i2-fl-view", box), cap = q(".i2-fl-cap", box);
+    if (!x) { cap.innerHTML = "<b>La rete dei camini</b><span>Scegli dove uscire.</span>"; return; }
+    cap.innerHTML = "<b>" + esc(x.n) + "</b><span>" + esc(x.s || x.g || "") + "</span>";
+    var u = pic(x), id = ++PT;
+    if (!u) return;
+    var im = new Image();
+    im.referrerPolicy = "no-referrer";
+    im.onload = function () {
+      if (id !== PT || !box) return;
+      var old = qa("img", v), n = d.createElement("img");
+      n.src = u; n.alt = ""; n.className = "in";
+      v.appendChild(n);
+      requestAnimationFrame(function () { n.classList.add("on"); });
+      setTimeout(function () { old.forEach(function (o) { if (o.parentNode) o.parentNode.removeChild(o); }); }, 600);
+    };
+    im.src = u;
+  }
+  function choose(x) {
+    if (!x || SEL) return;
+    SEL = x;
+    box.classList.add("is-green");
+    q(".i2-fl-cap", box).innerHTML = "<b>«" + esc(x.n) + "!»</b><span>Hai gettato la polvere nel fuoco.</span>";
+    setTimeout(function () { go(x.u, x.n); }, STILL ? 60 : 650);
+  }
+  function speak(v) {
+    var f = fold(v), say = q(".i2-fl-said", box);
+    if (!f) { region(REG || "hogwarts"); return; }
+    if (/^diagonally$/.test(f.replace(/ /g, ""))) { showList([{ u: "/?f=65123345", n: "Notturn Alley", sub: "le fiamme hanno capito un’altra cosa" }], "Hai detto «Diagonally»?"); preview({ f: "65123345", n: "Notturn Alley", s: "Le fiamme hanno capito un’altra cosa." }); return; }
+    var cur = here(), hits = all().map(function (x) { return [score(x, f), x]; }).filter(function (y) { return y[0] > 0 && y[1].u !== cur; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 8).map(function (y) { return y[1]; });
+    qa(".i2-fl-reg button", box).forEach(function (b) { b.classList.remove("on"); });
+    showList(hits, hits.length ? "Le fiamme rispondono a" : "");
+    if (hits[0]) { preview(hits[0]); var b0 = q(".i2-fl-pl", box); if (b0) b0.classList.add("is-best"); }
   }
   function open() {
     if (!box) {
@@ -2779,40 +2837,42 @@
       box.setAttribute("role", "dialog");
       box.setAttribute("aria-modal", "true");
       box.setAttribute("aria-label", "La Metropolvere");
-      box.innerHTML = '<div class="i2-fl-back" data-flx></div><div class="i2-fl-win">' +
-        '<div class="i2-fl-hearth" aria-hidden="true"><svg viewBox="0 0 220 200"><defs><linearGradient id="i2flf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e8fff0"/><stop offset=".35" stop-color="#5fe39a"/><stop offset=".8" stop-color="#138a4c" stop-opacity=".7"/><stop offset="1" stop-color="#0a5a30" stop-opacity="0"/></linearGradient></defs>' +
-        '<path class="st" d="M14 196V64h192v132M6 64h208v-14H6zM2 50h216V36H2z"/><path class="st in" d="M48 196V118a62 52 0 0 1 124 0v78"/><path class="st" d="M30 82h20M170 82h20M30 102h14M176 102h14M30 128h12M178 128h12M30 156h14M176 156h14M30 182h12M178 182h12"/>' +
-        '<g class="fl"><path class="f1" d="M70 194C62 168 82 156 78 130C96 148 92 160 100 166C102 146 110 136 108 112C128 138 126 156 120 170C130 162 134 150 134 140C150 160 150 182 142 194Z" fill="url(#i2flf)"/><path class="f2" d="M84 194C80 176 94 168 92 150C104 164 104 172 110 178C112 164 118 156 118 142C132 160 130 178 126 194Z" fill="url(#i2flf)"/><path class="f3" d="M96 194C94 184 102 178 102 168C110 176 112 182 114 186C118 180 120 176 122 168C130 178 128 188 126 194Z" fill="#dfffea"/></g>' +
-        '<path class="st log" d="M62 194l40-10M158 194l-40-10M80 194h60"/><g class="sp"><circle cx="96" cy="120" r="1.6"/><circle cx="124" cy="104" r="1.2"/><circle cx="108" cy="90" r="1"/><circle cx="132" cy="130" r="1.4"/></g></svg></div>' +
-        '<div class="i2-fl-main"><header><small>La rete dei camini · Ufficio del Trasporto Magico</small><h2>La Metropolvere</h2><p>Prendi un pizzico di polvere dal vaso sulla mensola, entra nel camino e pronuncia <em>chiaramente</em> il nome del luogo.</p></header>' +
-        '<label class="i2-fl-say"><span>Dove vuoi andare?</span><input type="text" autocomplete="off" spellcheck="false" placeholder="Diagon Alley, la Sala Grande, Hogsmeade…" data-flq></label>' +
-        '<div class="i2-fl-res" role="listbox"></div><footer><span>Invio per partire · Esc per uscire dal camino</span><button type="button" class="i2-btn" data-flx>Resta qui</button></footer></div></div>';
+      var G = places(), o = load();
+      box.innerHTML = '<div class="i2-fl-back" data-flx></div><div class="i2-fl-room">' +
+        '<button type="button" class="i2-fl-x" data-flx aria-label="Esci dal camino"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+        '<header class="i2-fl-hd"><small>Ufficio del Trasporto Magico · la rete dei camini</small><h2>La Metropolvere</h2></header>' +
+        '<nav class="i2-fl-reg" aria-label="Le regioni">' + ((o.recent || []).length ? '<button type="button" data-r="rec">I tuoi camini</button>' : "") + G.map(function (g) { return '<button type="button" data-r="' + g.k + '">' + esc(g.n) + "</button>"; }).join("") + "</nav>" +
+        '<div class="i2-fl-scene"><div class="i2-fl-pot" aria-hidden="true"><svg viewBox="0 0 60 80"><path class="jar" d="M16 26h28l4 44a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM14 18h32v8H14z"/><path class="dust" d="M18 40h24l2 26a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z"/><path class="lab" d="M18 48h24v10H18z"/></svg><small>Polvere volante</small></div>' +
+        '<div class="i2-fl-fp"><div class="i2-fl-view"></div><div class="i2-fl-fire" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+        '<svg class="i2-fl-frame" viewBox="0 0 520 380" preserveAspectRatio="none" aria-hidden="true"><path class="st" fill-rule="evenodd" d="M0 0H520V380H0ZM96 380V170A164 150 0 0 1 424 170V380Z"/><path class="ln" d="M96 380V170A164 150 0 0 1 424 170V380M80 380V166A180 166 0 0 1 440 166V380M0 34H520M0 62H520"/><path class="ln" d="M20 100h44M456 100h44M20 150h36M464 150h36M20 210h40M460 210h40M20 270h36M464 270h36M20 330h44M456 330h44"/></svg>' +
+        '<div class="i2-fl-cap"></div></div>' +
+        '<div class="i2-fl-ember" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>' +
+        '<label class="i2-fl-voice"><span>Pronuncia il nome, chiaramente</span><input type="text" data-flq autocomplete="off" spellcheck="false" placeholder="«Diagon Alley!»"></label>' +
+        '<div class="i2-fl-pls" role="listbox" aria-label="I camini"></div>' +
+        '<footer class="i2-fl-ft">Passa sopra una targa per vedere dove esci · Invio per partire · Esc per uscire dal camino · Alt M dalla tastiera</footer></div>';
       d.body.appendChild(box);
       var inp = q("[data-flq]", box);
-      inp.addEventListener("input", function () { render(inp.value); });
+      inp.addEventListener("input", function () { speak(inp.value); });
       box.addEventListener("keydown", function (e) {
         if (e.key === "Escape") { e.preventDefault(); close(); return; }
-        var L = qa(".i2-fl-d", box), at = L.indexOf(q('.i2-fl-d[aria-selected="true"]', box));
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          if (!L.length) return;
-          e.preventDefault();
-          at = e.key === "ArrowDown" ? Math.min(L.length - 1, at + 1) : Math.max(0, at - 1);
-          L.forEach(function (x, i) { x.setAttribute("aria-selected", i === at ? "true" : "false"); });
-          L[at].scrollIntoView({ block: "nearest" });
-        }
-        if (e.key === "Enter" && e.target === inp) { e.preventDefault(); var s = L[Math.max(0, at)]; if (inp.value.trim() && s) go(s.getAttribute("data-fl"), s.getAttribute("data-fn")); }
+        if (e.key === "Enter" && e.target === inp) { e.preventDefault(); if (inp.value.trim() && LIST[0]) choose(LIST[0]); }
       });
       box.addEventListener("click", function (e) {
         if (e.target.closest("[data-flx]")) { close(); return; }
-        var a = e.target.closest(".i2-fl-d");
-        if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go(a.getAttribute("data-fl"), a.getAttribute("data-fn")); }
+        var r = e.target.closest(".i2-fl-reg button"); if (r) { inp.value = ""; region(r.getAttribute("data-r")); return; }
+        var p = e.target.closest(".i2-fl-pl"); if (p) choose(LIST[+p.getAttribute("data-i")]);
       });
+      box.addEventListener("mouseover", function (e) { var p = e.target.closest(".i2-fl-pl"); if (p && !SEL) preview(LIST[+p.getAttribute("data-i")]); });
+      box.addEventListener("focusin", function (e) { var p = e.target.closest(".i2-fl-pl"); if (p && !SEL) preview(LIST[+p.getAttribute("data-i")]); });
     }
-    render("");
+    SEL = null;
+    box.classList.remove("is-green", "is-going");
     q("[data-flq]", box).value = "";
+    var start = regionOf(here()) || ((load().recent || []).length ? "rec" : "hogwarts");
+    region(start);
     H.classList.add("i2-floo-on");
     box.classList.add("on");
-    setTimeout(function () { var i = q("[data-flq]", box); if (i) i.focus(); }, 60);
+    setTimeout(function () { var i = q("[data-flq]", box); if (i && matchMedia("(pointer: fine)").matches) i.focus(); }, 80);
   }
   function close() { if (!box) return; box.classList.remove("on"); H.classList.remove("i2-floo-on"); var b = q(".i2floo"); if (b) b.focus(); }
   /* il viaggio: fiamme verdi, un vortice, poi l'altro camino */
@@ -2840,7 +2900,7 @@
     d.body.appendChild(fx);
     setTimeout(function () { fx.classList.add("off"); }, 60);
     setTimeout(function () { if (fx.parentNode) fx.parentNode.removeChild(fx); }, 1700);
-    if (I.gufo) setTimeout(function () { I.gufo({ k: "sys", name: "La Metropolvere", html: "Esci dal camino" + (n ? " di <b>" + esc(n) + "</b>" : "") + " scuotendoti la cenere dal mantello.", life: 5000 }); }, 700);
+    if (I.gufo) setTimeout(function () { I.gufo({ k: "floo", html: "Esci dal camino" + (n ? " di <b>" + esc(n) + "</b>" : "") + " scuotendoti la cenere dal mantello.", life: 5000 }); }, 700);
   }
   /* il camino nella barra */
   function button() {
@@ -2863,6 +2923,146 @@
   I.flooGo = go;
   function boot() { button(); arrive(); }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 0); }); else setTimeout(boot, 0);
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · I BOCCINI
+   La moneta del giocatore, fuori dal gioco. Si guadagna con i traguardi
+   (contati dalla skin) e con le righe dello staff nel Registro dei
+   Boccini (in Bacheca); si spende nella Bottega, per le cose speciali.
+   Una riga del registro: «Nome utente +10 motivo» oppure «Nome −40 …».
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim(); }
+  var BACHECA = "65116940", STAFF_G = 1;
+  I.SNITCH = '<svg class="i2-snitch" viewBox="0 0 32 20" aria-hidden="true"><path class="w" d="M12 9C8 3 3 2 1 4c2 1 5 3 9 6M20 9c4-6 9-7 11-5-2 1-5 3-9 6"/><circle cx="16" cy="11" r="5"/><path class="l" d="M13.2 9.4a3 3 0 0 1 4.4-1.6"/></svg>';
+  function api(u) { return I.u && I.u.api ? I.u.api(u) : fetch(u).then(function (r) { return r.json(); }); }
+  function data() { return I.cxData ? I.cxData() : Promise.resolve(window.INC_DATA || {}); }
+  function arr(x) { return Array.isArray(x) ? x : x ? Object.keys(x).map(function (k) { return x[k]; }) : []; }
+  function unent(s) { var t = d.createElement("textarea"); t.innerHTML = s; return t.value; }
+
+  /* il registro: tutte le righe scritte dallo staff */
+  var REG = null;
+  function registro() {
+    if (REG) return REG;
+    REG = api("/api.php?f=" + BACHECA).then(function (r) {
+      var t = arr(r && r.threads).filter(function (x) { return /registro dei boccini/i.test(x.title || ""); })[0];
+      if (!t) return { t: "", rows: [] };
+      return api("/api.php?t=" + t.id).then(function (m) {
+        var rows = [];
+        arr(m && m.messages).forEach(function (msg) {
+          var g = msg.user && msg.user.group ? +msg.user.group.id : 0;
+          if (g !== STAFF_G) return;
+          String(msg.content || "").split(/<br\s*\/?>|\n/i).forEach(function (line) {
+            var l = unent(line.replace(/<[^>]+>/g, "")).replace(/\[\/?[a-z]+[^\]]*\]/gi, "").trim();
+            var mm = l.match(/^@?(.{2,40}?)\s*[:·\-–]?\s*([+\-−–])\s*(\d{1,4})\s*(?:boccini)?\s*[,:·\-–]?\s*(.*)$/i);
+            if (!mm) return;
+            var sign = mm[2] === "+" ? 1 : -1;
+            rows.push({ nick: mm[1].trim(), v: sign * +mm[3], why: mm[4].trim(), date: msg.date || "" });
+          });
+        });
+        return { t: String(t.id), rows: rows };
+      });
+    }).catch(function () { return { t: "", rows: [] }; });
+    return REG;
+  }
+  I.bocciniRegistro = registro;
+
+  /* il conto di un giocatore: who = { nick, mid, posts } */
+  var CACHE = {};
+  I.boccini = function (who) {
+    var key = String(who.mid || fold(who.nick));
+    if (CACHE[key]) return CACHE[key];
+    var posts = parseInt(String(who.posts || "0").replace(/\D/g, ""), 10) || 0;
+    CACHE[key] = Promise.all([data(), registro(), I.d && I.d.chars ? I.d.chars(function (c) { return String(c.mid) === String(who.mid) && c.status === "approvata"; }) : Promise.resolve([])]).then(function (all) {
+      var D = all[0] || {}, R = all[1], sheets = (all[2] || []).length, T = (D.BOCCINI || {}).traguardi || [];
+      var got = {
+        "prima-scheda": sheets >= 1, "tre-schede": sheets >= 3,
+        cinquanta: posts >= 50, cento: posts >= 100, cinquecento: posts >= 500, mille: posts >= 1000
+      };
+      var list = T.map(function (x) { return { k: x[0], n: x[1], why: x[2], v: x[3], ok: !!got[x[0]], auto: x[0] in got }; });
+      var reg = R.rows.filter(function (r) { return fold(r.nick) === fold(who.nick); });
+      var tot = list.reduce(function (s, x) { return s + (x.ok ? x.v : 0); }, 0) + reg.reduce(function (s, r) { return s + r.v; }, 0);
+      return { tot: tot, list: list, reg: reg, regT: R.t, sheets: sheets, posts: posts };
+    });
+    return CACHE[key];
+  };
+  /* io: nick, MID e messaggi dal mio profilo (una volta per sessione) */
+  I.bocciniMe = function () {
+    var U = I.u || {}, me = U.myId ? U.myId() : "", nick = U.myNick ? U.myNick() : "";
+    if (!me) { var a = q(".menuwrap a[href*='act=Profile'][href*='MID=']"); if (a) me = (a.getAttribute("href").match(/MID=(\d+)/) || [])[1] || ""; }
+    var k = "inc2:me-posts", cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(k) || "null"); } catch (e) {}
+    var p = cached && cached.mid === me ? Promise.resolve(cached) : fetch("/?act=Profile&MID=" + me).then(function (r) { return r.text(); }).then(function (h) {
+      var x = new DOMParser().parseFromString(h, "text/html");
+      var o = { mid: me, nick: ((x.querySelector(".profile .nick") || {}).textContent || nick || "").trim(), posts: ((x.querySelector("dl.profile-posts dd") || {}).textContent || "0").trim() };
+      try { sessionStorage.setItem(k, JSON.stringify(o)); } catch (e) {}
+      return o;
+    });
+    return p.then(function (o) { return I.boccini({ nick: o.nick || nick, mid: me, posts: o.posts }).then(function (b) { b.nick = o.nick || nick; b.mid = me; return b; }); });
+  };
+
+  /* la bottega e il libretto dei traguardi */
+  function bookHTML(b, mine) {
+    return '<section class="i2-bc-tr"><h4>I traguardi</h4><ul>' + b.list.map(function (x) {
+      return '<li class="' + (x.ok ? "ok" : "") + '"><span class="o">' + I.SNITCH + "</span><span class=\"t\"><b>" + esc(x.n) + "</b><small>" + esc(x.why) + (x.auto ? "" : " · lo assegna lo staff") + "</small></span><em>+" + x.v + "</em></li>";
+    }).join("") + "</ul></section>" +
+      (b.reg.length ? '<section class="i2-bc-reg"><h4>Dal registro</h4><ul>' + b.reg.slice(-8).reverse().map(function (r) { return '<li class="' + (r.v < 0 ? "neg" : "") + '"><em>' + (r.v > 0 ? "+" : "−") + Math.abs(r.v) + "</em><span>" + esc(r.why || "senza motivo") + "</span></li>"; }).join("") + "</ul></section>" : (mine ? '<p class="i2-bc-none">Nel registro non c’è ancora niente a tuo nome: vinci un contest, concludi una giocata, ritrova tutti gli oggetti di Pix.</p>' : ""));
+  }
+  I.i2boccBook = bookHTML;
+  I.i2bottega = function () {
+    if (!I.i2pop) return;
+    I.i2pop('<div class="i2-bc"><p class="i2-empty">Si contano i Boccini…</p></div>', "is-bc");
+    Promise.all([I.bocciniMe(), data()]).then(function (all) {
+      var b = all[0], S = ((all[1] || {}).BOCCINI || {}).bottega || [], box = q(".i2-pop .i2-bc");
+      if (!box) return;
+      var ask = function (item) { return b.regT ? "/?act=Post&CODE=02&f=" + BACHECA + "&t=" + b.regT + "#chiedo=" + encodeURIComponent(item) : "#"; };
+      box.innerHTML = '<header class="i2-bc-h"><span class="i2-bc-sn">' + I.SNITCH + '</span><div><small>Fuori dal gioco · la moneta del giocatore</small><h3>La Bottega dei Boccini</h3><p>I Boccini sono tuoi, non dei personaggi: si guadagnano giocando e si spendono per le cose che il Mercato non vende.</p></div>' +
+        '<div class="i2-bc-bal"><b>' + b.tot + "</b><span>Boccini</span><small>" + esc(b.nick || "") + "</small></div></header>" +
+        '<div class="i2-bc-grid">' + S.map(function (x) {
+          var can = b.tot >= x[1];
+          return '<article class="i2-bc-it' + (can ? "" : " is-far") + '"><header><span class="ic">' + (I.cxIco ? I.cxIco(x[2] === "box" ? "chest" : x[2]) : "") + '</span><b>' + esc(x[0]) + '</b><em>' + x[1] + " " + I.SNITCH + "</em></header><p>" + esc(x[3]) + '</p><p class="fx"><b>Nel gioco</b> ' + esc(x[4]) + "</p>" +
+            (b.regT ? '<a class="i2-btn' + (can ? " dark" : "") + '" href="' + ask(x[0]) + '">' + (can ? "Chiedi allo staff" : "Ne mancano " + (x[1] - b.tot)) + "</a>" : "") + "</article>";
+        }).join("") + "</div>" +
+        '<div class="i2-bc-foot">' + bookHTML(b, true) + "</div>" +
+        '<div class="i2-btns">' + (b.regT ? '<a class="i2-btn" href="/?t=' + b.regT + '">Il Registro dei Boccini</a>' : "") + '<button type="button" class="i2-btn" data-i2close>Chiudi</button></div>';
+    });
+  };
+  /* il libretto di un altro giocatore, dal suo badge nei post */
+  I.i2boccLib = function (who) {
+    if (!I.i2pop) return;
+    I.boccini(who).then(function (b) {
+      I.i2pop('<div class="i2-bc is-lib"><header class="i2-bc-h"><span class="i2-bc-sn">' + I.SNITCH + '</span><div><small>Il libretto dei Boccini</small><h3>' + esc(who.nick) + '</h3><p>Traguardi raggiunti e righe del registro.</p></div><div class="i2-bc-bal"><b>' + b.tot + '</b><span>Boccini</span></div></header><div class="i2-bc-foot">' + bookHTML(b, false) + '</div><div class="i2-btns"><button type="button" class="i2-btn" data-i2close>Chiudi</button></div></div>', "is-bc");
+    });
+  };
+  d.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-i2bc]");
+    if (!b) return;
+    e.preventDefault();
+    var ax = b.closest(".i2-acct") ? q(".i2-acct [data-i2ax]") : null;
+    if (ax) ax.click();
+    if (b.getAttribute("data-i2bc") === "me") { I.i2bottega(); return; }
+    I.i2boccLib({ nick: b.getAttribute("data-nick"), mid: b.getAttribute("data-mid"), posts: b.getAttribute("data-posts") });
+  });
+  /* «Chiedi allo staff»: la risposta nel registro arriva già scritta */
+  function prefill() {
+    var m = location.hash.match(/^#chiedo=(.+)/);
+    if (!m || !/act=Post/i.test(location.search)) return;
+    var ta = q("textarea[name=Post]");
+    if (!ta || ta.value.trim()) return;
+    var item = decodeURIComponent(m[1]);
+    data().then(function (D) {
+      var x = (((D || {}).BOCCINI || {}).bottega || []).filter(function (y) { return y[0] === item; })[0];
+      ta.value = "Vorrei comprare nella Bottega dei Boccini: " + item + (x ? " (" + x[1] + " Boccini)" : "") + ".\nPer il personaggio: \nCome me lo immagino: ";
+      ta.focus();
+    });
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(prefill, 300); }); else setTimeout(prefill, 300);
 })();
 
 /* =====================================================================
@@ -3077,7 +3277,7 @@
     var m = a ? a.className.match(/user(\d+)/) : null;
     return m ? m[1] : "";
   }
-  function isStaff() { return /(^|\s)(admin|g1|g2)(\s|$)/.test(d.body.className); }
+  function isStaff() { return /(^|\s)(admin|g1)(\s|$)/.test(d.body.className); }
   function fid() {
     var m = d.body.className.match(/(?:^|\s)f(\d{6,})/);
     return m ? m[1] : param("f");
@@ -4019,6 +4219,7 @@
     var KICK = { aspetto: "Come lo si riconosce", carattere: "Come si comporta", storia: "Da dove viene", legami: "Chi conta", poteri: "Ciò che sa fare", curiosita: "Dettagli sparsi" };
     c.order.forEach(function (o) {
       if (!sec[o[0]] || o[0] === "inventario") return;
+      if (o[0] === "carattere") { part("carattere", "Il carattere", "Com'è, quando nessuno guarda", (c.citazione ? '<blockquote class="i2-fs-pull">«' + esc(c.citazione.replace(/^["“«]|["”»]$/g, "")) + "»</blockquote>" : "") + (SYS && SYS.archOf && SYS.archOf(c) ? '<p class="i2-fs-archline"><b>' + esc(SYS.archOf(c).n) + "</b> · «" + esc(SYS.archOf(c).motto || "") + "»</p>" : "") + '<div class="i2-fs-prose drop is-char">' + para(sec[o[0]]) + "</div>", true); return; }
       part(o[0], esc(o[1]), KICK[o[0]] || "Dal fascicolo", o[0] === "legami" ? bonds(sec[o[0]]) : '<div class="i2-fs-prose' + (o[0] === "storia" ? " drop" : "") + '">' + para(sec[o[0]]) + "</div>", o[0] === "storia" || o[0] === "legami");
     });
     if (c.borsellino || c.galeoni || c.inventario || sec.inventario) {
@@ -4035,11 +4236,9 @@
     var no = String(t).slice(-5), lab = I.d.statusLabel(c.status) || "Approvata";
     var fx = dk && window.PZ_FX ? PZ_FX(dk.k) : "";
     return '<article class="inc-ds i2-fs' + (hk ? " h-" + hk : "") + " st-" + c.status + '" style="--dc:' + (dk ? dk.c : "var(--gold)") + ";--dc2:" + (dk ? dk.c2 : "#fff1c4") + ";--hc:" + (HV[hk] || "var(--gold)") + '">' +
-      '<header class="i2-fs-cover"><div class="i2-fs-pic i2-frog">' +
-        '<div class="i2-frog-card"><span class="i2-frog-k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15c0-3 3.5-5.5 8-5.5s8 2.5 8 5.5c0 1.6-1.4 2.5-3 2.5h-1.5M4 15c0 1.6 1.4 2.5 3 2.5h1.5M8.5 9.8a1.8 1.8 0 1 1 0-3.6a1.8 1.8 0 0 1 0 3.6zM15.5 9.8a1.8 1.8 0 1 1 0-3.6a1.8 1.8 0 0 1 0 3.6zM9.5 13.5c1.5 1 3.5 1 5 0"/></svg>Cioccorana</span>' +
-        '<div class="i2-frog-win">' + fx + '<div class="i2-fs-ph">' + (c.ritratto ? photo(c.ritratto, "inc-ph-portrait", c.nome) : '<span class="inc-mono">' + esc(c.nome.charAt(0)) + "</span>") + "</div></div>" +
-        '<div class="i2-frog-name"><b>' + esc(c.nome) + "</b><small>" + esc(dk ? dk.n : subOf(c)) + "</small></div>" +
-        '<span class="i2-frog-no">N° ' + no + "</span></div></div>" +
+      '<header class="i2-fs-cover"><div class="i2-fs-pic i2-frog">' + fx +
+        '<div class="i2-frog-in"><div class="i2-fs-ph">' + (c.ritratto ? photo(c.ritratto, "inc-ph-portrait", c.nome) : '<span class="inc-mono">' + esc(c.nome.charAt(0)) + "</span>") + "</div>" +
+        '<svg class="i2-frog-rim" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,0.8 99.2,36 81,99.2 19,99.2 0.8,36"/><polygon class="in" points="50,4.2 95.6,37.2 78.4,96 21.6,96 4.4,37.2"/></svg></div></div>' +
       '<div class="i2-fs-id"><div class="i2-fs-k"><span>Ministero della Magia · Ufficio Registrazione della Popolazione Magica</span><span>Fascicolo N° ' + no + '</span></div><i class="i2-fs-stamp">' + esc(lab) + "</i>" +
       (c.alias ? '<small class="i2-fs-alias">detto “' + esc(c.alias) + "”</small>" : "") + "<h2>" + esc(c.nome) + (c.status === "cimitero" ? " †" : "") + "</h2>" +
       '<div class="i2-fs-tags">' + (H ? '<span class="i2-ribbon" style="--h:' + (HV[hk] || "var(--gold)") + '">' + H.n + "</span>" : "") + (dk ? '<span class="i2-fs-chip"><i></i>' + esc(dk.n) + "</span>" : "") + (SYS && SYS.archOf && SYS.archOf(c) ? '<span class="i2-fs-chip is-arch">' + esc(SYS.archOf(c).n) + "</span>" : "") + (c.archetipo ? '<span class="i2-fs-chip a">' + esc(c.archetipo) + "</span>" : "") + "</div>" +
@@ -4048,7 +4247,7 @@
       panels(parts) + "</article>";
   }
   /* i pannelli scorrevoli del fascicolo: una pagina per volta */
-  var PANEL = { disciplina: ["disciplina", "La disciplina", "wand"], sapere: ["sapere", "Il sapere", "book"], anima: ["chi", "Chi è", "mask"], aspetto: ["chi", "Chi è", "mask"], carattere: ["chi", "Chi è", "mask"], legami: ["legami", "I legami", "users"], baule: ["baule", "Il baule", "coin"], mood: ["mood", "Ritagli", "image"] };
+  var PANEL = { disciplina: ["disciplina", "La disciplina", "wand"], sapere: ["sapere", "Il sapere", "book"], carattere: ["carattere", "Il carattere", "heart"], anima: ["chi", "Chi è", "mask"], aspetto: ["chi", "Chi è", "mask"], legami: ["legami", "I legami", "users"], baule: ["baule", "Il baule", "coin"], mood: ["mood", "Ritagli", "image"] };
   function panels(parts) {
     var list = [], by = {};
     parts.forEach(function (x) {
@@ -4065,6 +4264,8 @@
         if (!w && nw) { if (run % 2) x.h = x.h.replace('<section class="i2-fs-s"', '<section class="i2-fs-s wide"'); run = 0; }
       });
     });
+    var ORDER = ["disciplina", "sapere", "carattere", "chi", "storia", "legami", "baule", "mood"];
+    list.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k); });
     if (list.length < 2) return '<div class="i2-fs-body">' + parts.map(function (x) { return x.h; }).join("") + "</div>";
     return '<nav class="i2-fs-tabs" role="tablist" aria-label="Nel fascicolo">' + list.map(function (p, n) { return '<button type="button" role="tab" data-pn="' + n + '"' + (n ? ' aria-selected="false"' : ' class="on" aria-selected="true"') + "><i>" + roman(n + 1) + "</i>" + p.t + "</button>"; }).join("") +
       '<span class="i2-fs-arw"><button type="button" data-pnav="-1" aria-label="Pagina precedente">‹</button><b data-pnc>1 / ' + list.length + '</b><button type="button" data-pnav="1" aria-label="Pagina successiva">›</button></span></nav>' +
@@ -4130,12 +4331,6 @@
       setTimeout(fit, 400);
       (d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve()).then(fit);
     } else if (I.i2knowFill) I.i2knowFill(cell, c);
-    /* la figurina si inclina sotto il dito */
-    var card = q(".i2-frog-card", cell);
-    if (card && !(matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-      card.addEventListener("pointermove", function (e) { var r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; card.style.setProperty("--ry", (x * 14).toFixed(1) + "deg"); card.style.setProperty("--rx", (-y * 12).toFixed(1) + "deg"); card.style.setProperty("--mx", ((x + .5) * 100).toFixed(0) + "%"); });
-      card.addEventListener("pointerleave", function () { card.style.setProperty("--ry", "0deg"); card.style.setProperty("--rx", "0deg"); });
-    }
     /* il baule: ogni oggetto trova la sua bottega e il suo prezzo */
     var bl = q("[data-baule]", cell);
     if (bl && I.cxData) I.cxData().then(function (D) {
@@ -4155,7 +4350,7 @@
         } else if (sp) { b.classList.add("is-boc"); q("small", b).textContent = "Bottega dei Boccini"; q("em", b).textContent = sp[1] + " B"; }
       });
       var sm = q("[data-baule-sum]", cell);
-      if (sm) sm.textContent = known ? known + " oggetti vengono dalle botteghe del Mercato" + (val ? ", per un valore di circa " + val + " Galeoni." : ".") : "Nessun oggetto del Mercato: sono tutte cose di famiglia o trovate per strada.";
+      if (sm) sm.textContent = known ? (known === 1 ? "Un oggetto viene" : known + " oggetti vengono") + " dalle botteghe del Mercato" + (val ? ", per un valore di circa " + val + " Galeoni." : ".") : "Nessun oggetto del Mercato: sono tutte cose di famiglia o trovate per strada.";
       fit();
     });
     /* i legami che hanno una scheda diventano link */
