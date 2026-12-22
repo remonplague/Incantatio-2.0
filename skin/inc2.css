@@ -3230,3 +3230,5 @@ html.inc-skin .i2-mal .i2-map-ink .r.is-here .w { stroke: #8e201c; stroke-width:
 html.inc-skin .i2-mal .i2-map-ink .r.is-here .rn { fill: #8e201c; }
 html.inc-skin .i2-mal .i2-map-ink .rk { font-size: 13px; }
 html.inc-skin .i2-mal-note { margin: 8px 0 0 !important; color: var(--ink3); font: italic 400 14px/1.4 var(--f-body); }
+html.inc-skin .i2-cal-d b, html.inc-skin .i2-cal-d { color: var(--ink) !important; }
+html.inc-skin .i2-cal-d.is-today, html.inc-skin .i2-cal-d.is-today b { color: var(--bg) !important; }

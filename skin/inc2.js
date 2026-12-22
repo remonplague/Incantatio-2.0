@@ -3125,6 +3125,7 @@
         RE_RIC.lastIndex = 0;
         var k = 0;
         while ((mm = RE_RIC.exec(txt))) {
+          if (/^nome del personaggio$/i.test(mm[1].trim())) { k++; continue; }
           R.push({ id: String(msg.id) + (k ? "." + k : ""), post: String(msg.id), pg: mm[1].trim(), items: mm[2].split(/\s*;\s*/).filter(Boolean), tot: mm[3].trim(), z: toZ(mm[3]), to: (mm[4] || "").trim(), by: (msg.user || {}).nickname || "", staffAuto: staff, date: msg.date || "" });
           k++;
         }
@@ -3164,12 +3165,16 @@
       L.rows.forEach(function (r) { (byPost[r.post] = byPost[r.post] || []).push(r); });
       qa(".topic li.post").forEach(function (li) {
         var pid = (li.id || "").replace(/\D/g, "");
-        var cell = q("tr.center td.right table.color td", li) || q(".color", li);
+        var cell = null;
+        [].slice.call(li.querySelectorAll("tr.center td.right table.color td")).forEach(function (td) { if (!td.querySelector("td") && (!cell || (td.textContent || "").length > (cell.textContent || "").length)) cell = td; });
+        cell = cell || q(".color", li);
         if (!cell || cell.getAttribute("data-i2rc")) return;
         cell.setAttribute("data-i2rc", "1");
         var list = byPost[pid] || [], k = 0;
         cell.innerHTML = cell.innerHTML.replace(/\[ricevuta\][\s\S]*?\[\/ricevuta\]/gi, function () {
-          var r = list[k++]; if (!r) return "";
+          var whole = arguments[0];
+          if (/\[ricevuta\]\s*nome del personaggio/i.test(whole)) { k++; return '<code class="i2-rc-ex">' + whole + "</code>"; }
+          var r = list.filter(function (x) { return !x.used; })[0]; if (!r) return whole; r.used = 1;
           var st = { ok: ["Approvata", "is-ok"], no: ["Rifiutata", "is-no"], wait: ["In attesa dello staff", "is-wait"] }[r.state];
           return '<div class="i2-rc ' + st[1] + '"><header><small>Gringott · Ricevuta n° ' + esc(r.id) + "</small><b>" + esc(r.pg) + "</b>" + (r.to ? "<em>paga " + esc(r.to) + "</em>" : "") + '</header><ul>' + r.items.map(function (it) { return '<li><button type="button" class="i2-obj-n" data-obj="' + esc(it) + '">' + esc(it) + "</button></li>"; }).join("") + '</ul><footer><span>Totale</span><b>' + esc(fromZ(r.z)) + '</b></footer><i class="i2-rc-st">' + st[0] + "</i>" +
             (staff && r.state === "wait" ? '<div class="i2-rc-st-b"><button type="button" class="i2-btn dark" data-rcok="' + esc(r.id) + '">Approva</button><button type="button" class="i2-btn" data-rcno="' + esc(r.id) + '">Rifiuta</button></div>' : "") + "</div>";
@@ -3413,7 +3418,7 @@
     var y = base.getFullYear(), m = base.getMonth(), first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), td = key(today()), o = "";
     for (var i = 0; i < lead; i++) o += '<span class="i2-cal-d is-x"></span>';
     for (var dd = 1; dd <= days; dd++) {
-      var dt = new Date(y, m, dd), k = key(dt), mo = moonOf(dt), full = mo && (mo.name === "Luna piena"), ev = EVS.filter(function (e) { return key(e.d) === k; }), ab = ABS.filter(function (a) { return dt >= new Date(a.ga.getFullYear(), a.ga.getMonth(), a.ga.getDate()) && dt <= a.gb; }), le = LES.filter(function (l) { var g = new Date(l.start); return key(new Date(g.getFullYear() - Y(), g.getMonth(), g.getDate())) === k; });
+      var dt = new Date(y, m, dd), k = key(dt), mo = moonOf(dt), full = mo && (mo.full === 0 || mo.full >= 29), ev = EVS.filter(function (e) { return key(e.d) === k; }), ab = ABS.filter(function (a) { return dt >= new Date(a.ga.getFullYear(), a.ga.getMonth(), a.ga.getDate()) && dt <= a.gb; }), le = LES.filter(function (l) { var g = new Date(l.start); return key(new Date(g.getFullYear() - Y(), g.getMonth(), g.getDate())) === k; });
       o += '<button type="button" class="i2-cal-d' + (k === td ? " is-today" : "") + (ev.length ? " has-ev" : "") + (full ? " is-full" : "") + '" data-cald="' + k + '"><b>' + dd + "</b>" +
         (full ? '<i class="mo" title="Luna piena"></i>' : "") + '<span class="dots">' + (ev.length ? '<i class="ev"></i>' : "") + (le.length ? '<i class="le"></i>' : "") + (ab.length ? '<i class="ab"></i>' : "") + "</span></button>";
     }
@@ -3430,7 +3435,7 @@
     var t = today(), term = I.u && I.u.term ? I.u.term(t) : "", sy = I.u && I.u.schoolYear ? I.u.schoolYear(t) : "", mo = moonOf(t);
     VIEW = new Date(t.getFullYear(), t.getMonth(), 1);
     I.i2pop('<div class="i2-cal"><header class="i2-cal-h"><div class="today"><small>Oggi, al castello</small><b>' + t.getDate() + "</b><span>" + MESI[t.getMonth()] + " " + t.getFullYear() + "</span></div>" +
-      '<div class="meta"><small>Il calendario del castello</small><h3>' + esc(term) + "</h3><p>Anno scolastico " + esc(sy) + (mo ? " · " + esc(mo.name) + (mo.full ? ", la piena tra " + mo.full + (mo.full === 1 ? " giorno" : " giorni") : "") : "") + "</p></div>" +
+      '<div class="meta"><small>Il calendario del castello</small><h3>' + esc(term) + "</h3><p>Anno scolastico " + esc(sy) + (mo ? " · " + (mo.full === 0 || mo.full >= 29 ? "stanotte la luna è piena" : esc(mo.name) + ", la piena tra " + mo.full + (mo.full === 1 ? " giorno" : " giorni")) : "") + "</p></div>" +
       (I.u && I.u.moonSvg && mo ? '<div class="moon">' + I.u.moonSvg(mo.frac, 64) + "</div>" : "") + "</header>" +
       '<div class="i2-cal-b"><section class="i2-cal-m"><nav><button type="button" data-calm="-1" aria-label="Mese precedente">‹</button><b data-calt></b><button type="button" data-calm="1" aria-label="Mese successivo">›</button></nav><div class="wk">' + GG.map(function (g) { return "<span>" + g + "</span>"; }).join("") + '</div><div class="g" data-calg><p class="i2-empty">Si sfoglia l’almanacco…</p></div><div class="i2-cal-day" data-calday></div>' +
       '<p class="leg"><i class="ev"></i>evento <i class="le"></i>lezione <i class="ab"></i>assenza <i class="mo"></i>luna piena</p></section>' +
@@ -3461,7 +3466,7 @@
         (rr[1] || []).forEach(function (c) { PL[fold(c.nome)] = c.player || ""; });
         var sec = q("[data-calturn]", box);
         var rows = (T.next || []).slice(0, 5).map(function (x) { return '<li class="me"><a href="/?t=' + x.t + '&amp;view=getlastpost">' + esc(x.title) + "</a><span>tocca a " + esc(x.nextName || "te") + "</span></li>"; })
-          .concat((T.wait || []).slice(0, 4).map(function (x) { var paused = ABS.some(function (a) { return a.b >= now && a.a <= now && fold(PL[fold(x.nextName)] || x.nextName) === fold(a.who); }); return '<li><a href="/?t=' + x.t + '&amp;view=getlastpost">' + esc(x.title) + "</a><span>" + (paused ? "in pausa: " + esc(x.nextName) + " è via" : "tocca a " + esc(x.nextName || "un compagno")) + "</span></li>"; }));
+          .concat((T.wait || []).filter(function (x) { return x.nextName; }).slice(0, 4).map(function (x) { var paused = ABS.some(function (a) { return a.b >= now && a.a <= now && fold(PL[fold(x.nextName)] || x.nextName) === fold(a.who); }); return '<li><a href="/?t=' + x.t + '&amp;view=getlastpost">' + esc(x.title) + "</a><span>" + (paused ? "in pausa: " + esc(x.nextName) + " è via" : "tocca a " + esc(x.nextName || "un compagno")) + "</span></li>"; }));
         sec.innerHTML = "<h4>Tocca a te</h4>" + (rows.length ? "<ul>" + rows.join("") + "</ul>" : '<p class="i2-empty">Nessuna scena ti aspetta.</p>');
       });
     });
@@ -4882,7 +4887,7 @@
   function sheet(post) {
     var cell = bodyCell(post);
     if (!cell || q(".inc-ds", post)) return;
-    var c = I.d.parseSheet(unHtml(cell.innerHTML));
+    var c = I.d.parseSheet(unHtml(cell.innerHTML.replace(/<\/?span\b[^>]*>/gi, "").replace(/<(b|strong)\b[^>]*>([\s\S]*?)<\/\1>/gi, "[b]$2[/b]").replace(/<(i|em)\b[^>]*>([\s\S]*?)<\/\1>/gi, "[i]$2[/i]")));
     if (!c.nome && !c.casa) return;
     var t = tid();
     c.t = t; c.status = SHEETS[fid()] || "approvata";
