@@ -961,12 +961,48 @@
     paint();
   }
 
+  /* =================================================================
+     IL SISTEMA DI GIOCO (Forged in the Dark): una discussione con #sistema
+     ================================================================= */
+  function systemHTML() {
+    var S = window.PZ_SYS; if (!S) return "";
+    var rules = S.RULES.map(function (r, i) {
+      return '<article class="i2-sys-r"><span class="n">' + ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][i] + "</span><div><h3>" + esc(r[0]) + "</h3><p>" + esc(r[1]) + "</p>" +
+        (r[2] && r[2].length ? "<dl>" + r[2].map(function (x) { return "<div><dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl>" : "") + "</div></article>";
+    }).join("");
+    var acts = S.ATTR.map(function (a) {
+      return '<section class="i2-sys-at"><header><b>' + esc(a.n) + "</b><small>" + esc(a.s) + "</small></header>" + a.act.map(function (x) { return "<div><b>" + esc(x[1]) + "</b><p>" + esc(x[2]) + "</p></div>"; }).join("") + "</section>";
+    }).join("");
+    var disc = S.DISC.map(function (x) {
+      return '<details class="i2-sys-d" style="--dc:' + x.c + '"><summary><span class="sw"></span><b>' + esc(x.n) + "</b><em>«" + esc(x.motto) + '»</em><small>' + esc(x.s || "") + "</small></summary>" +
+        "<p>" + esc(x.d) + '</p><dl><div><dt>Si parte con</dt><dd>' + esc((x.start || []).join(" e ") + " a un punto") + "</dd></div>" +
+        (x.dote ? "<div><dt>Dote · " + esc(x.dote[0]) + "</dt><dd>" + esc(x.dote[1]) + "</dd></div>" : "") +
+        (x.xp ? "<div><dt>Segna esperienza</dt><dd>" + esc(x.xp) + "</dd></div>" : "") + "</dl>" +
+        (x.abil ? '<ul class="i2-sys-ab">' + x.abil.map(function (y) { return "<li><b>" + esc(y[0]) + "</b> " + esc(y[1]) + "</li>"; }).join("") + "</ul>" : "") + "</details>";
+    }).join("");
+    return '<div class="i2-sys"><p class="i2-sys-lead">Incantatio si gioca con un sistema <i>Forged in the Dark</i>, riscritto per la Gran Bretagna magica del 1986: si tirano pochi dadi a sei facce, si racconta molto, e la magia è il modo in cui il personaggio fa le cose.</p>' +
+      '<h2 class="i2-sys-h">Come si tira</h2><div class="i2-sys-rules">' + rules + "</div>" +
+      '<h2 class="i2-sys-h">Le dodici azioni</h2><div class="i2-sys-acts">' + acts + "</div>" +
+      '<h2 class="i2-sys-h">Le otto discipline</h2><div class="i2-sys-disc">' + disc + "</div>" +
+      '<p class="i2-sys-cr">Forged in the Dark è un sistema di John Harper (One Seven Design), con licenza Creative Commons Attribution 3.0. Questo adattamento è scritto per Incantatio.</p></div>';
+  }
+  function systemPosts() {
+    qa(".topic li.post").forEach(function (p) {
+      var cell = q("tr.center td.right table.color tr:last-child > td", p) || q("tr.center td.right table.color td", p);
+      if (!cell || cell.getAttribute("data-i2sys") || !/#sistema\b/i.test(cell.textContent || "")) return;
+      cell.setAttribute("data-i2sys", "1");
+      var h = systemHTML(); if (!h) return;
+      p.classList.add("i2-syspost");
+      cell.innerHTML = h;
+    });
+  }
   I.turnOf = turnOf;
   window.DONI_PAGES = function () {
     function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
     safe(sectionPage, "sezione");
     safe(topicPage, "discussione");
     safe(servicePage, "servizio");
+    safe(systemPosts, "sistema");
     /* il vecchio selettore a tutto schermo non serve: c'è «Entri come» */
     var kill = function () { qa(".inc-pick").forEach(function (m) { m.remove(); }); };
     kill();
@@ -2082,59 +2118,59 @@
   }
   function sheetHtml(c, t) {
     var hk = houseKey(c.casa), H = HOUSES[hk], stud = /stud/.test(fold(c.ruolo));
-    var facts = [["Casa", c.casa], [stud ? "Anno" : "Occupazione", stud ? (c.anno ? (/^\d+$/.test(c.anno) ? roman(+c.anno) + " anno" : c.anno) : "") : c.occupazione], ["Ruolo", c.ruolo], ["Sangue", c.sangue], ["Età", c.eta], ["Nascita", c.nascita], ["Residenza", c.residenza], ["Razza", c.razza], ["Animale", c.animale], ["Volto", c.volto], ["Interpretato da", c.player]]
+    var HV = { grifondoro: "var(--gr)", serpeverde: "var(--se)", corvonero: "var(--co)", tassorosso: "var(--ta)" };
+    var SYS = window.PZ_SYS, dk = SYS && SYS.discOf ? SYS.discOf(c) : null;
+    var facts = [["Casa", c.casa], [stud ? "Anno" : "Occupazione", stud ? (c.anno ? (/^\d+$/.test(c.anno) ? roman(+c.anno) + " anno" : c.anno) : "") : c.occupazione], ["Sangue", c.sangue], ["Età", c.eta], ["Nascita", c.nascita], ["Residenza", c.residenza], ["Eredità", c.razza], ["Animale", c.animale], ["Volto", c.volto], ["Interpretato da", c.player]]
       .filter(function (x) { return x[1] && !/^da indicare$/i.test(x[1]); });
     if (c.status === "cimitero" && (c.morte || c.stato)) facts.unshift(["Morte", c.morte || c.stato]);
-    var sec = c.secs || {}, parts = [], n = 0;
-    function part(id, title, kicker, body) { n++; parts.push([id, title, '<section class="inc-ds2-s" id="ds-' + id + '"><header class="inc-ds2-sh"><span class="inc-ds2-n">' + roman(n) + "</span><div><small class=\"inc-kicker\">" + kicker + "</small><h3>" + title + "</h3></div></header>" + body + "</section>"]); }
-    var truths = [["Patronus", c.patronus, "ciò che ti protegge", "star"], ["Molliccio", c.molliccio, "ciò che temi", "mask"], ["Amortentia", c.amortentia, "ciò che ami", "cauldron"]].filter(function (x) { return x[1]; });
-    if (c.citazione || truths.length) part("anima", "Chi è", "Ciò che la magia dice di te",
-      (c.citazione ? '<blockquote class="inc-ds2-q">' + esc(c.citazione.replace(/^["“«]|["”»]$/g, "")) + "</blockquote>" : "") +
-      (truths.length ? '<div class="inc-ds2-truths">' + truths.map(function (x) { return "<div>" + ico(x[3], 22) + "<small>" + x[0] + "</small><b>" + esc(x[1]) + "</b><em>" + x[2] + "</em></div>"; }).join("") + "</div>" : ""));
-    if (c.bacchetta) part("bacchetta", "La bacchetta", "Ollivander · fabbricanti di bacchette pregiate dal 382 a.C.",
-      '<div class="inc-ds2-wand">' + wandParts(c.bacchetta).map(function (x) { return "<div><small>" + x[0] + "</small><b>" + esc(x[1]) + "</b></div>"; }).join("") + "</div>");
-    /* Forged in the Dark: la disciplina, le dodici azioni, stress e traumi */
-    var SYS = window.PZ_SYS, dk = SYS && SYS.discOf ? SYS.discOf(c) : null;
-    var allActs = SYS ? [].concat.apply([], SYS.ATTR.map(function (a) { return a.act; })) : [];
-    var hasAct = allActs.some(function (a) { return c[a[0]] != null && String(c[a[0]]).trim() !== ""; });
-    if (SYS && (dk || hasAct || c.disciplina || c.archetipo)) {
-      var dots = function (n, max) { n = Math.max(0, Math.min(max, parseInt(n, 10) || 0)); var o = ""; for (var k = 0; k < max; k++) o += "<i" + (k < n ? ' class="on"' : "") + "></i>"; return '<span class="inc-fd-dots">' + o + "</span>"; };
-      var attrs = SYS.ATTR.map(function (a) {
-        var tot = 0;
-        var rows = a.act.map(function (x) { var v = parseInt(c[x[0]], 10) || 0; if (v > 0) tot++; return '<div class="inc-fd-act" title="' + esc(x[2]) + '"><span>' + x[1] + "</span>" + dots(v, 4) + "</div>"; }).join("");
-        return '<div class="inc-fd-at"><header><b>' + a.n + "</b>" + dots(tot, 4) + "<small>" + esc(a.s) + "</small></header>" + rows + "</div>";
-      }).join("");
-      var st = parseInt(c.stress, 10) || 0, trk = "";
+    var sec = c.secs || {}, parts = [];
+    function part(id, title, kicker, body, wide) { parts.push({ id: id, t: title, h: '<section class="i2-fs-s' + (wide ? " wide" : "") + '" id="ds-' + id + '"><header class="i2-fs-sh"><span class="n">' + roman(parts.length + 1) + "</span><div><small>" + kicker + "</small><h3>" + title + "</h3></div></header>" + body + "</section>" }); }
+    /* I · la disciplina (Forged in the Dark) */
+    var acts = SYS ? [].concat.apply([], SYS.ATTR.map(function (a) { return a.act; })) : [];
+    var hasAct = acts.some(function (a) { return c[a[0]] != null && String(c[a[0]]).trim() !== ""; });
+    if (SYS && (dk || hasAct || c.disciplina)) {
+      var dots = function (n) { n = Math.max(0, Math.min(4, parseInt(n, 10) || 0)); var o = ""; for (var k = 0; k < 4; k++) o += "<i" + (k < n ? ' class="on"' : "") + "></i>"; return '<span class="i2-dots">' + o + "</span>"; };
+      var st = Math.max(0, Math.min(9, parseInt(c.stress, 10) || 0)), trk = "";
       for (var k = 0; k < 9; k++) trk += "<i" + (k < st ? ' class="on"' : "") + "></i>";
+      var traumi = c.traumi && !/^nessun/i.test(c.traumi) ? String(c.traumi).split(/\s*[,;]\s*/).filter(Boolean) : [];
+      var tr4 = ""; for (var z = 0; z < 4; z++) tr4 += "<i" + (z < traumi.length ? ' class="on"' : "") + "></i>";
       part("disciplina", "La disciplina", "Forged in the Dark · come lavora la sua magia",
-        '<div class="inc-fd">' +
-        (dk ? '<div class="inc-fd-disc" style="--dc:' + dk.c + '"><small>Disciplina</small><b>' + esc(dk.n) + "</b><em>«" + esc(dk.motto) + "»</em><p>" + esc(dk.d) + "</p></div>" : (c.disciplina ? '<div class="inc-fd-disc"><small>Disciplina</small><b>' + esc(c.disciplina) + "</b></div>" : "")) +
-        '<dl class="inc-fd-top">' + [["Archetipo", c.archetipo], ["Bilancia", c.bilancia], ["Ferite", c.ferite || "nessuna"], ["Traumi", c.traumi && !/^nessun/i.test(c.traumi) ? c.traumi : "nessuno"]].filter(function (x) { return x[1]; }).map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") +
-        '<div class="wide"><dt>Stress</dt><dd><span class="inc-fd-stress">' + trk + "</span> " + st + " su 9</dd></div></dl>" +
-        '<div class="inc-fd-acts">' + attrs + "</div>" +
-        (dk && dk.dote ? '<div class="inc-fd-dote"><b>' + esc(dk.dote[0]) + "</b><span>" + esc(dk.dote[1]) + "</span></div>" : "") +
-        (c.doti ? '<div class="inc-tags"><b>Doti</b>' + chips(c.doti) + "</div>" : "") + (c.abilita ? '<div class="inc-tags"><b>Abilità</b>' + chips(c.abilita) + "</div>" : "") +
-        "</div>");
+        (dk ? '<div class="i2-fd-disc" style="--dc:' + dk.c + ";--dc2:" + dk.c2 + '"><div class="fx">' + (window.PZ_FX ? PZ_FX(dk.k) : "") + '</div><div><small>Disciplina</small><b>' + esc(dk.n) + "</b><em>«" + esc(dk.motto) + "»</em><p>" + esc(dk.d) + "</p></div></div>" : (c.disciplina ? '<div class="i2-fd-disc"><div><small>Disciplina</small><b>' + esc(c.disciplina) + "</b></div></div>" : "")) +
+        '<div class="i2-fd-meters"><div><small>Stress</small><span class="i2-fd-trk">' + trk + "</span><b>" + st + " / 9</b></div><div><small>Traumi</small><span class=\"i2-fd-trk t\">" + tr4 + "</span><b>" + (traumi.length ? esc(traumi.join(", ")) : "nessuno") + "</b></div><div><small>Ferite</small><b>" + esc(c.ferite || "nessuna") + "</b></div>" + (c.archetipo ? "<div><small>Archetipo</small><b>" + esc(c.archetipo) + "</b></div>" : "") + (c.bilancia ? "<div><small>Bilancia</small><b>" + esc(c.bilancia) + "</b></div>" : "") + "</div>" +
+        '<div class="i2-fd-acts">' + SYS.ATTR.map(function (a) {
+          var tot = 0, rows = a.act.map(function (x) { var v = parseInt(c[x[0]], 10) || 0; if (v > 0) tot++; return '<div class="i2-fd-act' + (v ? " has" : "") + '" title="' + esc(x[2]) + '"><span>' + x[1] + "</span>" + dots(v) + "</div>"; }).join("");
+          return '<div class="i2-fd-at"><header><b>' + a.n + "</b>" + dots(tot) + "<small>" + esc(a.s) + "</small></header>" + rows + "</div>";
+        }).join("") + "</div>" +
+        (dk && dk.dote ? '<div class="i2-fd-dote"><small>Dote della disciplina</small><b>' + esc(dk.dote[0]) + "</b><p>" + esc(dk.dote[1]) + "</p></div>" : "") +
+        (c.doti || c.abilita ? '<div class="i2-fd-chips">' + (c.doti ? "<div><small>Doti</small>" + chips(c.doti) + "</div>" : "") + (c.abilita ? "<div><small>Abilità</small>" + chips(c.abilita) + "</div>" : "") + "</div>" : ""), true);
     }
-    var KICK = { aspetto: "Come lo si riconosce", carattere: "Come si comporta", storia: "Da dove viene", legami: "Chi conta per lui o per lei", poteri: "Ciò che sa fare", curiosita: "Dettagli sparsi" };
+    /* II · chi è */
+    var truths = [["Patronus", c.patronus, "ciò che ti protegge", "star"], ["Molliccio", c.molliccio, "ciò che temi", "mask"], ["Amortentia", c.amortentia, "ciò che ami", "cauldron"]].filter(function (x) { return x[1]; });
+    if (truths.length || c.bacchetta) part("anima", "Chi è", "Ciò che la magia dice di te",
+      (truths.length ? '<div class="i2-fs-truths">' + truths.map(function (x) { return "<div>" + ico(x[3], 24) + "<small>" + x[0] + "</small><b>" + esc(x[1]) + "</b><em>" + x[2] + "</em></div>"; }).join("") + "</div>" : "") +
+      (c.bacchetta ? '<div class="i2-fs-wand"><small>La bacchetta · Ollivander, dal 382 a.C.</small><div>' + wandParts(c.bacchetta).map(function (x) { return "<span><i>" + x[0] + "</i>" + esc(x[1]) + "</span>"; }).join("") + "</div></div>" : ""), true);
+    var KICK = { aspetto: "Come lo si riconosce", carattere: "Come si comporta", storia: "Da dove viene", legami: "Chi conta", poteri: "Ciò che sa fare", curiosita: "Dettagli sparsi" };
     c.order.forEach(function (o) {
       if (!sec[o[0]] || o[0] === "inventario") return;
-      part(o[0], esc(o[1]), KICK[o[0]] || "Dal fascicolo", o[0] === "legami" ? bonds(sec[o[0]]) : '<div class="inc-ds2-prose">' + para(sec[o[0]]) + "</div>");
+      part(o[0], esc(o[1]), KICK[o[0]] || "Dal fascicolo", o[0] === "legami" ? bonds(sec[o[0]]) : '<div class="i2-fs-prose' + (o[0] === "storia" ? " drop" : "") + '">' + para(sec[o[0]]) + "</div>", o[0] === "storia" || o[0] === "legami");
     });
-    if (c.borsellino || c.inventario || sec.inventario) part("baule", "Il baule", "Borsellino e inventario",
-      '<div class="inc-baule">' + (c.borsellino ? '<p class="inc-purse">' + ico("coin", 18) + "<b>Borsellino</b> " + esc(c.borsellino) + "</p>" : "") +
-      (c.inventario ? '<ul class="inc-inv">' + String(c.inventario).split(/\s*[,;]\s*/).filter(Boolean).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
-      (sec.inventario ? '<div class="inc-ds2-prose">' + para(sec.inventario) + "</div>" : "") +
-      '<p class="inc-baule-n">Gli acquisti si fanno giocando: <a href="' + compHref("mercato") + '">il Mercato</a> elenca botteghe e prezzi.</p></div>');
-    if (c.mood && c.mood.length) part("mood", "Moodboard", "Ritagli e fotografie", '<div class="inc-mood">' + c.mood.slice(0, 9).map(function (u) { return photo(u, "inc-mood-ph", ""); }).join("") + "</div>");
-    var no = String(t).slice(-5);
-    return '<article class="inc-ds inc-ds2' + (hk ? " h-" + hk : "") + " st-" + c.status + '">' +
-      '<header class="inc-ds-h"><span>Ministero della Magia · Ufficio Registrazione della Popolazione Magica</span><span>Fascicolo N° ' + no + ' · <i class="inc-stamp">' + (I.d.statusLabel(c.status) || "Approvata") + "</i></span></header>" +
-      '<div class="inc-ds2-g"><aside class="inc-ds2-side"><div class="inc-ds-ph">' + (c.ritratto ? photo(c.ritratto, "inc-ph-portrait", c.nome) : '<span class="inc-mono">' + esc(c.nome.charAt(0)) + "</span>") + '<i class="inc-clip" aria-hidden="true"></i>' + (H ? '<span class="inc-ds-house">' + H.n + "<small>" + H.v + "</small></span>" : "") + "</div>" +
-      '<div class="inc-ds2-id">' + (c.alias ? "<small>detto “" + esc(c.alias) + "”</small>" : "<small>Strega o mago registrato</small>") + "<h2>" + esc(c.nome) + '</h2><p class="inc-ds-sub">' + esc(subOf(c)) + "</p></div>" +
-      '<dl class="inc-ds2-facts">' + facts.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl>" +
-      (parts.length > 1 ? '<nav class="inc-ds2-toc" aria-label="Nel fascicolo"><small class="inc-kicker">Nel fascicolo</small>' + parts.map(function (x, i) { return '<a href="#ds-' + x[0] + '"><i>' + roman(i + 1) + "</i>" + x[1] + "</a>"; }).join("") + "</nav>" : "") +
-      "</aside>" + '<div class="inc-ds2-main">' + parts.map(function (x) { return x[2]; }).join("") + "</div></div></article>";
+    if (c.borsellino || c.galeoni || c.inventario || sec.inventario) part("baule", "Il baule", "Borsellino e inventario",
+      '<div class="i2-fs-baule"><p class="purse">' + ico("coin", 20) + "<b>" + esc(c.borsellino || c.galeoni || "—") + "</b><small>nel borsellino · si aggiorna dalla Gringott</small></p>" +
+      (c.inventario ? '<ul class="inv">' + String(c.inventario).split(/\s*[,;]\s*/).filter(Boolean).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+      (sec.inventario ? '<div class="i2-fs-prose">' + para(sec.inventario) + "</div>" : "") +
+      '<p class="note">Si compra giocando: <a href="' + compHref("mercato") + '">il Mercato</a> elenca botteghe e prezzi.</p></div>');
+    if (c.mood && c.mood.length) part("mood", "Moodboard", "Ritagli e fotografie", '<div class="i2-fs-mood">' + c.mood.slice(0, 9).map(function (u) { return photo(u, "inc-mood-ph", ""); }).join("") + "</div>", true);
+    var no = String(t).slice(-5), lab = I.d.statusLabel(c.status) || "Approvata";
+    var fx = dk && window.PZ_FX ? PZ_FX(dk.k) : "";
+    return '<article class="inc-ds i2-fs' + (hk ? " h-" + hk : "") + " st-" + c.status + '" style="--dc:' + (dk ? dk.c : "var(--gold)") + ";--dc2:" + (dk ? dk.c2 : "#fff1c4") + ";--hc:" + (HV[hk] || "var(--gold)") + '">' +
+      '<header class="i2-fs-cover"><div class="i2-fs-pic">' + fx + '<div class="i2-fs-ph">' + (c.ritratto ? photo(c.ritratto, "inc-ph-portrait", c.nome) : '<span class="inc-mono">' + esc(c.nome.charAt(0)) + "</span>") + "</div></div>" +
+      '<div class="i2-fs-id"><div class="i2-fs-k"><span>Ministero della Magia · Ufficio Registrazione della Popolazione Magica</span><span>Fascicolo N° ' + no + '</span></div><i class="i2-fs-stamp">' + esc(lab) + "</i>" +
+      (c.alias ? '<small class="i2-fs-alias">detto “' + esc(c.alias) + "”</small>" : "") + "<h2>" + esc(c.nome) + (c.status === "cimitero" ? " †" : "") + "</h2>" +
+      '<div class="i2-fs-tags">' + (H ? '<span class="i2-ribbon" style="--h:' + (HV[hk] || "var(--gold)") + '">' + H.n + "</span>" : "") + (dk ? '<span class="i2-fs-chip"><i></i>' + esc(dk.n) + "</span>" : "") + (c.archetipo ? '<span class="i2-fs-chip a">' + esc(c.archetipo) + "</span>" : "") + "</div>" +
+      '<p class="i2-fs-role">' + esc(subOf(c)) + "</p>" + (c.citazione ? "<blockquote>«" + esc(c.citazione.replace(/^["“«]|["”»]$/g, "")) + "»</blockquote>" : "") +
+      '<dl class="i2-fs-facts">' + facts.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl></div></header>" +
+      (parts.length > 1 ? '<nav class="i2-fs-tabs" aria-label="Nel fascicolo">' + parts.map(function (x, n) { return '<a href="#ds-' + x.id + '"' + (n ? "" : ' class="on"') + "><i>" + roman(n + 1) + "</i>" + x.t + "</a>"; }).join("") + "</nav>" : "") +
+      '<div class="i2-fs-body">' + parts.map(function (x) { return x.h; }).join("") + "</div></article>";
   }
   function bonds(s) {
     var rows = String(s || "").split("\n").filter(function (l) { return l.trim(); });
@@ -2163,6 +2199,13 @@
       qa(".inc-ds-tabs nav button", cell).forEach(function (x) { x.classList.toggle("on", x === b); });
       qa(".inc-ds-pane", cell).forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-k") === k); });
     });
+    /* le linguette del fascicolo seguono la lettura */
+    var tabs = qa(".i2-fs-tabs a", cell), secs = qa(".i2-fs-s", cell);
+    if (tabs.length && "IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { var id = e.target.id; tabs.forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + id); }); } }); }, { rootMargin: "-40% 0px -55% 0px" });
+      secs.forEach(function (x) { io.observe(x); });
+      tabs.forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); var x = q(a.getAttribute("href"), cell); if (x) scrollTo({ top: x.getBoundingClientRect().top + scrollY - 130, behavior: "smooth" }); }); });
+    }
     /* i legami che hanno una scheda diventano link */
     qa("[data-bond]", cell).forEach(function (b) {
       I.d.byName(b.getAttribute("data-bond")).then(function (x) { if (x) b.innerHTML = '<a href="/?t=' + x.t + '">' + esc(x.nome) + "</a>"; });
