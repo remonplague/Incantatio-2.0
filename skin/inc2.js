@@ -1033,13 +1033,14 @@
       cell.innerHTML = h;
     });
   }
-  I.turnOf = turnOf;
+  I.turnOf = turnOf; I.i2band = band; I.i2crumbs = crumbs; I.i2hide = hide;
   window.DONI_PAGES = function () {
     function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
     safe(function () { sectionPage(); }, "sezione");
     safe(function () { topicPage(); }, "discussione");
     safe(function () { servicePage(); }, "servizio");
     safe(function () { systemPosts(); }, "sistema");
+    safe(function () { if (I.i2manuale) I.i2manuale(); }, "manuale");
     /* il vecchio selettore a tutto schermo non serve: c'è «Entri come» */
     var kill = function () { qa(".inc-pick").forEach(function (m) { m.remove(); }); };
     kill();
@@ -1366,6 +1367,385 @@
   }
   I.i2acct = open;
   I.i2acctClose = close;
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · IL MANUALE E IL COMPENDIO
+   Le pagine personalizzate (?pag=compendio, ?pag=incantesimi, …) rifatte
+   nello stile 2.0: la fascia scura, le schede con un'icona diversa per
+   ogni scuola, elemento, tipo e natura, i filtri e una finestra con
+   tutti i dettagli. Nelle giocate, gli incantesimi e le pozioni scritti
+   nei post diventano cliccabili e aprono la stessa finestra.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function data() { var U = I.u || {}; return U.needData ? U.needData() : Promise.resolve(window.INC_DATA || {}); }
+  function FX() { return (I.comp && I.comp.fx) || { GR: function (n) { return n <= 2 ? "I" : n <= 5 ? "II" : "III"; }, actOf: function () { return ""; }, zone: function (r) { return r; }, fitd: function (s) { return s; } }; }
+
+  /* ---------- le icone incise ---------- */
+  var P = {
+    wand: "M4 20L15 9M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12.5 3.5v1.5M11.75 4.25h1.5",
+    hex: "M12 3c-3 3-3 6 0 8 3-2 3-5 0-8zM12 11v10M8 15l4 3 4-3M6 8l2 2M18 8l-2 2",
+    morph: "M4 4h7v7H4zM17.5 13a3.5 3.5 0 1 1 0 7a3.5 3.5 0 0 1 0-7zM14 7h4.5l-1.5-1.5M18.5 7L17 8.5M10 17H5.5L7 15.5M5.5 17L7 18.5",
+    heal: "M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10zM12 9.5v5M9.5 12h5",
+    eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z",
+    fire: "M12 3c3 3.5 5.5 6.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.4 1.2-4 2.5-5.5.3 1.8 1 3 2.2 3.5C11 9 11 6 12 3zM12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.4 1.2-2.4 2.5-4 1.3 1.6 2.5 2.6 2.5 4A2.5 2.5 0 0 1 12 21z",
+    water: "M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11zM9 14.5a3 3 0 0 0 3 3",
+    air: "M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7",
+    earth: "M2.5 20l6-11 3.5 6 2.5-4 7 9zM8.5 9l1.5 3",
+    bolt: "M13 2.5L5 13.5h6l-1 8 8-11h-6z",
+    ice: "M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6M9.5 4l2.5 2.5L14.5 4M9.5 20l2.5-2.5 2.5 2.5M4.5 10.5l3.4.9-.9 3.4M19.5 13.5l-3.4-.9.9-3.4",
+    light: "M12 16.5a4.5 4.5 0 1 0 0-9a4.5 4.5 0 0 0 0 9zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8",
+    shadow: "M15 3.5A8.5 8.5 0 1 0 20.5 15 6.5 6.5 0 0 1 15 3.5zM5 20h3M16 20h3",
+    flask: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9",
+    poison: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M10.5 14.5l3 3M13.5 14.5l-3 3",
+    love: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M12 18.5s-2.6-1.5-2.6-3.3a1.3 1.3 0 0 1 2.6-.4 1.3 1.3 0 0 1 2.6.4c0 1.8-2.6 3.3-2.6 3.3z",
+    sprout: "M12 21v-8M12 13c0-4-3-6-7-6 0 4 3 6 7 6zM12 11c0-4 3-7 7-7 0 4-3 7-7 7zM8 21h8",
+    lily: "M12 19c-4 0-7-3-7-7 2.5 0 4.5 1 5.5 3M12 19c4 0 7-3 7-7-2.5 0-4.5 1-5.5 3M12 19c-1.6-2-2.4-4.3-2.4-6.5S10.4 8 12 6c1.6 2 2.4 4.3 2.4 6.5S13.6 17 12 19zM3 21h18",
+    tree: "M12 21v-6M12 15c-4.5 0-7-2.6-7-6a7 7 0 0 1 14 0c0 3.4-2.5 6-7 6zM9 21h6M12 12l-2.5-2.5M12 13l3-3",
+    leaf: "M5 19C5 10 10 5 20 4c-.5 9-5.5 15-15 15zM5 19l8-8",
+    shroom: "M4 12a8 8 0 0 1 16 0zM10 12v7a2 2 0 0 0 4 0v-7M8 8.5h.01M13 7h.01M16 9.5h.01",
+    claw: "M7 20c-1-4 0-9 2-12M12 20c0-5 .5-10 2-14M17 20c0-4-1-8-3-11M5 8l4 0M13 5.5l3 .5",
+    being: "M12 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7zM5 21c0-4 3-7 7-7s7 3 7 7M3 9l2 1M21 9l-2 1",
+    ghost: "M5 21V11a7 7 0 0 1 14 0v10l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8zM9.5 11h.01M14.5 11h.01",
+    owl: "M6 5l2.5 2.2A6 6 0 0 1 12 6a6 6 0 0 1 3.5 1.2L18 5v7a6 6 0 0 1-6 7 6 6 0 0 1-6-7zM9.5 12.6a1.6 1.6 0 1 0 0-3.2a1.6 1.6 0 0 0 0 3.2zM14.5 12.6a1.6 1.6 0 1 0 0-3.2a1.6 1.6 0 0 0 0 3.2zM11.2 13.6L12 15l.8-1.4",
+    feather: "M20 4c-8 0-14 6-14 14l-2 2M6 18c5 0 10-3 12-9h-5l4-3",
+    star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z",
+    coin: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM12 16.5a4.5 4.5 0 1 0 0-9a4.5 4.5 0 0 0 0 9zM12 3v2M12 19v2M3 12h2M19 12h2",
+    book: "M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-7M20 5v13h-7",
+    castle: "M4 21V10l3-3 3 3v11M14 21V7l3-4 3 4v14M10 21v-6h4v6M2 21h20",
+    scroll: "M6 4h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8M6 4a2 2 0 0 0-2 2v2h4M8 21a2 2 0 0 1-2-2V6M10 9h6M10 13h6M10 17h4",
+    dice: "M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01",
+    card: "M3 5h18v14H3zM8.5 12a2 2 0 1 0 0-4a2 2 0 0 0 0 4zM5.5 16a3 3 0 0 1 6 0M14 9h4M14 12.5h4M14 16h2.5",
+    vault: "M4 21V9l8-5 8 5v12M4 21h16M8 21v-7M12 21v-7M16 21v-7M3 9h18",
+    find: "M10.5 4.5a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM15 15l5 5"
+  };
+  function ico(k, cls) { return '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (P[k] || P.wand) + '"/></svg>'; }
+
+  var ELC = { Fuoco: "#c4562f", Acqua: "#3a7aa6", Aria: "#8fa7aa", Terra: "#86643f", Fulmine: "#c9a227", Ghiaccio: "#7fb3c6", Luce: "#d8b25a", Ombra: "#5b4d73" };
+  var ELI = { Fuoco: "fire", Acqua: "water", Aria: "air", Terra: "earth", Fulmine: "bolt", Ghiaccio: "ice", Luce: "light", Ombra: "shadow" };
+  var SCI = { "Incanti": ["wand", "#8a7a5c"], "Malefici e maledizioni": ["hex", "#8e201c"], "Trasfigurazione": ["morph", "#2b4a80"], "Guarigione": ["heal", "#3d7a52"], "Divinazione": ["eye", "#6b4f8a"], "Magia elementale": ["fire", "#c4562f"], "Luce e ombra": ["light", "#d8b25a"] };
+  var POI = { "Pozione": ["flask", "#3d7a52"], "Veleno": ["poison", "#5f6e2b"], "Filtro d’amore": ["love", "#b0476a"] };
+  var PLI = { "Pianta magica": ["sprout", "#3d7a52"], "Pianta acquatica": ["lily", "#3a7aa6"], "Albero": ["tree", "#6b5a3a"], "Pianta comune": ["leaf", "#7b8c3c"], "Fungo": ["shroom", "#8a5a3c"] };
+  var BEI = { "Bestia": ["claw", "#8e201c"], "Essere": ["being", "#2b4a80"], "Non essere": ["ghost", "#7d7a8c"], "Da compagnia": ["owl", "#c0952f"], "Animale comune": ["feather", "#86643f"] };
+  var KINDS = [
+    ["incantesimi", "Incantesimi", "wand", "Dalla bacchetta che fa luce all’Anatema che Uccide, con gli incantesimi elementali, di luce e d’ombra"],
+    ["pozioni", "Pozioni", "flask", "Rarità, effetti, ingredienti e difficoltà di preparazione"],
+    ["erbologia", "Erbologia", "sprout", "Piante, funghi e alberi magici, e quanto sono pericolosi"],
+    ["bestiario", "Bestiario", "claw", "Le creature e la classificazione del Ministero"],
+    ["razze", "Razze e doni", "star", "Sangue, eredità e doni rari"],
+    ["mercato", "Il Mercato", "coin", "Botteghe, prezzi e borsellino"]
+  ];
+  var TITLE = {}; KINDS.forEach(function (k) { TITLE[k[0]] = k[1]; });
+  var LEAD = {
+    incantesimi: "Libro degli incantesimi, edizione 1986. Ogni incantesimo ha un grado e un’azione: il grado dice chi può lanciarlo, l’azione quali dadi tiri.",
+    pozioni: "Dal registro del maestro di Pozioni. Si preparano con l’azione Preparare; gli ingredienti si comprano al Mercato.",
+    erbologia: "Le serre di Hogwarts, dalla prima alla sette. Più teschi, più guanti di pelle di drago.",
+    bestiario: "Classificazione del Ministero della Magia, da X a XXXXX. Lo staff decide quanto è difficile la scena.",
+    razze: "Sangue, eredità e doni rari. Alcuni vanno chiesti allo staff prima di scrivere la scheda.",
+    mercato: "Diagon Alley, Hogsmeade e Notturn Alley. Si compra giocando: la Gringott scala i galeoni dal borsellino."
+  };
+
+  /* che icona e che colore ha una voce */
+  function look(kind, x) {
+    if (kind === "incantesimi") { if (x.el && ELI[x.el]) return [ELI[x.el], ELC[x.el]]; return SCI[x.sc] || ["wand", "#8a7a5c"]; }
+    if (kind === "pozioni") return POI[x.ty] || ["flask", "#3d7a52"];
+    if (kind === "erbologia") return PLI[x.ty] || ["leaf", "#7b8c3c"];
+    if (kind === "bestiario") return BEI[x.ca] || ["claw", "#8e201c"];
+    if (kind === "razze") return ["star", "#c0952f"];
+    return ["book", "#8a7a5c"];
+  }
+  function gradeOf(x) { return "Grado " + FX().GR(x.lv || 0); }
+  function kicker(kind, x) {
+    if (kind === "incantesimi") return (x.el ? x.el + " · " : "") + x.sc + " · " + gradeOf(x);
+    if (kind === "pozioni") return x.ty + " · " + x.ra;
+    if (kind === "erbologia") return x.ty + (x.ra ? " · " + x.ra : "");
+    if (kind === "bestiario") return x.ca + " · " + x.cl;
+    return x.g || "";
+  }
+  function sub(kind, x) { return kind === "incantesimi" ? x.it : kind === "erbologia" ? x.la : kind === "razze" ? x.w : x.en; }
+  function desc(kind, x) { return kind === "incantesimi" ? FX().fitd(x.ds) : x.ds; }
+
+  /* ---------- la finestra ---------- */
+  var GRN = { I: "Lo conosce chiunque abbia finito il primo anno.", II: "Serve il quinto anno, oppure la disciplina giusta.", III: "Solo nella tua disciplina, o pagando 2 stress per provarci lo stesso." };
+  function popHtml(kind, x) {
+    var F = FX(), lk = look(kind, x), rows = [], extra = "";
+    function row(k, v) { if (v) rows.push("<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"); }
+    if (kind === "incantesimi") {
+      var g = F.GR(x.lv || 0);
+      row("Grado", "Grado " + g); row("Azione", esc(F.actOf(x))); row("Portata", esc(F.zone(x.r))); row("Durata", esc(String(x.du || "").replace(/\bround\b/gi, "istante")) + (x.c ? ' <i class="i2-chip">va mantenuto</i>' : ""));
+      if (x.el) row("Elemento", '<span class="i2-cx-el" style="--cx:' + ELC[x.el] + '">' + ico(ELI[x.el]) + esc(x.el) + "</span>");
+      extra = '<p class="i2-cx-note">' + esc(GRN[g]) + "</p>";
+    } else if (kind === "pozioni") {
+      row("Tipo", esc(x.ty)); row("Rarità", esc(x.ra)); row("Difficoltà", x.lv ? "Grado " + F.GR(x.lv) + " · Preparare" : "Preparare, a discrezione dello staff"); row("Effetto", esc(x.du));
+      if (x.ing) extra = '<div class="i2-cx-ing"><span>Ingredienti noti</span>' + String(x.ing).split(/\s*,\s*/).map(function (s) { return '<i class="i2-chip">' + esc(s) + "</i>"; }).join("") + "</div>";
+    } else if (kind === "erbologia") {
+      var per = (I.comp && I.comp.PER) || [];
+      row("Tipo", esc(x.ty)); row("Pericolo", '<span class="i2-skulls">' + "☠".repeat(x.pe || 0) + "<s>" + "☠".repeat(5 - (x.pe || 0)) + "</s></span> " + esc(per[x.pe] || "")); row("Dove", esc(x.dove));
+      if (x.uso) extra = '<p class="i2-cx-note"><b>Usi</b> ' + esc(x.uso) + "</p>";
+    } else if (kind === "bestiario") {
+      var cls = (I.comp && I.comp.CLS) || {};
+      row("Classificazione", '<b class="i2-xx">' + esc(x.cl) + "</b> " + esc(cls[x.cl] || "")); row("Natura", esc(x.ca)); row("Taglia", esc(x.sz)); row("Habitat", esc(x.ha));
+      if (x.no) extra = '<p class="i2-cx-note"><b>Nel gioco</b> ' + esc(x.no) + "</p>";
+    } else if (kind === "razze") {
+      row("Gruppo", esc(x.g)); row("Limite", esc(x.lim));
+      if (x.req) extra = '<p class="i2-cx-note"><b>Nel gioco</b> ' + esc(x.req) + "</p>";
+    }
+    var tags = x.tg ? '<p class="i2-cx-tags">' + String(x.tg).split(",").map(function (t) { return '<i class="i2-chip">' + esc(t.trim()) + "</i>"; }).join("") + "</p>" : "";
+    return '<div class="i2-cx" style="--cx:' + lk[1] + '"><div class="i2-cx-l"><span class="i2-cx-seal">' + ico(lk[0]) + "</span><small>" + esc(TITLE[kind] || "") + "</small></div>" +
+      '<div class="i2-cx-r"><span class="i2-sc">' + esc(kicker(kind, x)) + "</span><h3" + (kind === "incantesimi" ? ' class="is-spell"' : "") + ">" + esc(x.n) + "</h3>" + (sub(kind, x) ? "<em>" + esc(sub(kind, x)) + "</em>" : "") +
+      (rows.length ? '<dl class="i2-cx-dl">' + rows.join("") + "</dl>" : "") + "<p class=\"i2-cx-ds\">" + esc(desc(kind, x)) + "</p>" + extra + tags +
+      '<div class="i2-btns"><a class="i2-btn dark" href="/?pag=' + kind + "#" + encodeURIComponent(x.n) + '">Apri nel Manuale</a><button type="button" class="i2-btn" data-i2close>Chiudi</button></div></div></div>';
+  }
+  function openCx(kind, x) { if (I.i2pop && x) I.i2pop(popHtml(kind, x), "is-cx"); }
+  I.cx = function (kind, name) {
+    return data().then(function (D) {
+      var L = kind === "razze" ? flatRazze(D.razze) : (D[kind] || {}).items || [];
+      var x = L.filter(function (y) { return y.n === name; })[0];
+      if (x) openCx(kind, x);
+      return !!x;
+    });
+  };
+  function flatRazze(r) { var out = []; ((r || {}).groups || []).forEach(function (g) { g.items.forEach(function (x) { var y = Object.assign({}, x); y.g = g.n; out.push(y); }); }); return out; }
+
+  /* ---------- le pagine ---------- */
+  var ART_BOOK = '<g fill="none" stroke="#f1e7cf" stroke-width="1.1" stroke-linecap="round"><path d="M110 270V96c50-24 100-24 150 0 50-24 100-24 150 0v174c-50-24-100-24-150 0-50-24-100-24-150 0z"/><path d="M260 96v174M140 130c30-10 60-10 90 0M140 160c30-10 60-10 90 0M140 190c30-10 60-10 90 0M290 130c30-10 60-10 90 0M290 160c30-10 60-10 90 0" opacity=".6"/><path d="M420 60l-60 110M424 52l8 6-6 10" opacity=".8"/></g><g fill="#f2c96b" class="i2-flm"><circle cx="436" cy="50" r="2.5"/><circle cx="446" cy="40" r="1.6" opacity=".7"/></g>';
+  function tabs(cur) {
+    return '<nav class="i2-cx-tabs" aria-label="Il Manuale"><a href="/?pag=compendio"' + (cur === "compendio" ? ' class="on" aria-current="page"' : "") + ">" + ico("book") + "<span>Il Manuale</span></a>" +
+      KINDS.map(function (k) { return '<a href="/?pag=' + k[0] + '"' + (k[0] === cur ? ' class="on" aria-current="page"' : "") + ">" + ico(k[2]) + "<span>" + k[1] + "</span></a>"; }).join("") + "</nav>";
+  }
+  function shell(kind, p) {
+    var B = d.body;
+    B.classList.add("i2-man", "i2-man-" + kind);
+    qa(".container > ul.nav").forEach(function (u) { if (I.i2hide) I.i2hide(u); else u.style.display = "none"; });
+    var cr = '<a href="/">Incantatio</a><i>›</i><a href="/?pag=compendio">Il Manuale</a>' + (kind !== "compendio" ? "<i>›</i><span>" + esc(TITLE[kind]) + "</span>" : "");
+    var b = I.i2band ? I.i2band({ crumbs: cr, title: kind === "compendio" ? "Il Manuale" : TITLE[kind], lead: kind === "compendio" ? "Tutto quello che serve per giocare a Incantatio: il mondo del 1986, le regole, il sistema, la scheda e il compendio della magia, da sfogliare e cercare." : LEAD[kind], art: ART_BOOK, cls: "is-man" }) : null;
+    p.innerHTML = "";
+    p.className = "i2-man-page";
+    p.insertAdjacentHTML("beforeend", tabs(kind));
+    var body = d.createElement("div");
+    body.className = "i2-man-body";
+    p.appendChild(body);
+    return { band: b, body: body };
+  }
+  function meta(b, html) { var m = b && q(".i2-meta", b); if (m) m.innerHTML = html; }
+
+  /* il Manuale: le regole (le discussioni della sezione) e il compendio */
+  var RULE_ICO = [[/ambient/i, "castle"], [/regolament/i, "scroll"], [/sistema|forged/i, "dice"], [/scheda|modello/i, "card"], [/gringott|registro/i, "vault"], [/prestavolt/i, "frame"]];
+  function hub(p) {
+    var s = shell("compendio", p);
+    s.body.innerHTML =
+      '<section class="i2-hsec i2-man-sec"><h2>Prima di entrare</h2><span class="i2-sc">le regole del castello</span></section><div class="i2-man-rules"><p class="i2-empty">Si sfogliano le pagine…</p></div>' +
+      '<section class="i2-hsec i2-man-sec"><h2>Il compendio</h2><span class="i2-sc">la magia del 1986</span></section><div class="i2-man-kinds">' + KINDS.map(function (k) {
+        return '<a class="i2-man-k" href="/?pag=' + k[0] + '"><span class="o">' + ico(k[2]) + "</span><b>" + k[1] + "</b><em>" + k[3] + '</em><small data-k="' + k[0] + '">&nbsp;</small></a>';
+      }).join("") + "</div>" +
+      '<section class="i2-hsec i2-man-sec"><h2>Accio</h2><span class="i2-sc">cerca in tutto il compendio</span></section><div class="i2-man-find"><label>' + ico("find") + '<input type="search" placeholder="Un incantesimo, una pozione, una creatura…" aria-label="Cerca nel compendio"></label><div class="i2-man-res"></div></div>';
+    /* le regole: le discussioni del Manuale */
+    var U = I.u || {};
+    (U.api ? U.api("/api.php?f=65123332") : Promise.reject()).then(function (j) {
+      var th = (j.threads || []).slice().sort(function (a, b) { return order(a.title) - order(b.title); });
+      function order(t) { for (var i = 0; i < RULE_ICO.length; i++) if (RULE_ICO[i][0].test(t)) return i; return 9; }
+      var R = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+      q(".i2-man-rules", s.body).innerHTML = th.map(function (t, i) {
+        var k = "scroll"; RULE_ICO.forEach(function (r) { if (r[0].test(t.title)) k = r[1]; });
+        return '<a class="i2-man-r" href="/?t=' + t.id + '"><span class="n">' + R[i] + '</span><span class="o">' + ico(k) + "</span><b>" + esc(t.title) + "</b><em>" + esc(t.desc || "") + '</em><i class="go">Leggi ›</i></a>';
+      }).join("") || '<p class="i2-empty">Il Manuale è ancora vuoto.</p>';
+    }).catch(function () { q(".i2-man-rules", s.body).innerHTML = '<p class="i2-empty"><a href="/?f=65123332">Apri la sezione del Manuale</a></p>'; });
+    data().then(function (D) {
+      var tot = 0;
+      qa("[data-k]", s.body).forEach(function (el) {
+        var k = el.getAttribute("data-k"), x = D[k] || {}, n = x.items ? x.items.length : x.groups ? x.groups.reduce(function (a, g) { return a + g.items.length; }, 0) : x.shops ? x.shops.length : 0;
+        tot += n;
+        el.textContent = n ? n + " " + ({ incantesimi: "incantesimi", pozioni: "pozioni", erbologia: "piante", bestiario: "creature", razze: "voci", mercato: "botteghe" })[k] : "";
+      });
+      meta(s.band, "<span><b>" + tot + "</b> voci nel compendio</span><span><b>8</b> discipline</span><span><b>12</b> azioni</span>");
+      finder(D, q(".i2-man-find", s.body));
+    });
+  }
+  function allItems(D) {
+    var out = [];
+    ["incantesimi", "pozioni", "erbologia", "bestiario"].forEach(function (k) { ((D[k] || {}).items || []).forEach(function (x) { out.push([k, x]); }); });
+    flatRazze(D.razze).forEach(function (x) { out.push(["razze", x]); });
+    return out;
+  }
+  function finder(D, box) {
+    if (!box) return;
+    var all = allItems(D), idx = all.map(function (r) { var x = r[1]; return fold([x.n, x.it, x.en, x.la, x.w, x.ds, x.el, x.sc, x.ty, x.ca].join(" ")); });
+    var inp = q("input", box), res = q(".i2-man-res", box), hits = [];
+    function run() {
+      var v = fold(inp.value).trim();
+      if (v.length < 2) { res.innerHTML = ""; return; }
+      hits = [];
+      all.forEach(function (r, i) { var n = fold(r[1].n).indexOf(v); if (n === 0) hits.push([0, r]); else if (n > 0) hits.push([1, r]); else if (idx[i].indexOf(v) > -1) hits.push([2, r]); });
+      hits.sort(function (a, b) { return a[0] - b[0]; });
+      hits = hits.slice(0, 24).map(function (h) { return h[1]; });
+      res.innerHTML = hits.length ? hits.map(function (r, i) { var lk = look(r[0], r[1]); return '<button type="button" data-h="' + i + '" style="--cx:' + lk[1] + '"><span class="o">' + ico(lk[0]) + "</span><b>" + esc(r[1].n) + "</b><small>" + esc(TITLE[r[0]]) + " · " + esc(kicker(r[0], r[1])) + "</small></button>"; }).join("") : '<p class="i2-empty">Nessuna voce. Prova con un’altra parola.</p>';
+    }
+    inp.addEventListener("input", run);
+    res.addEventListener("click", function (e) { var b = e.target.closest("[data-h]"); if (b) { var r = hits[+b.getAttribute("data-h")]; openCx(r[0], r[1]); } });
+  }
+
+  /* una pagina del compendio */
+  var FILTERS = {
+    incantesimi: [["sc", "Scuola"], ["el", "Elemento"], ["gr", "Grado"], ["ac", "Azione"]],
+    pozioni: [["ty", "Tipo"], ["ra", "Rarità"]],
+    erbologia: [["ty", "Tipo"], ["pe", "Pericolo"]],
+    bestiario: [["cl", "Classificazione"], ["ca", "Natura"]]
+  };
+  function keyOf(kind, x) {
+    var F = FX();
+    if (kind === "incantesimi") return { sc: x.sc, el: x.el || "", gr: "Grado " + F.GR(x.lv || 0), ac: F.actOf(x) };
+    if (kind === "pozioni") return { ty: x.ty, ra: x.ra };
+    if (kind === "erbologia") return { ty: x.ty, pe: ((I.comp && I.comp.PER) || [])[x.pe] || "" };
+    if (kind === "bestiario") return { cl: x.cl, ca: x.ca };
+    return {};
+  }
+  function sorter(kind) {
+    var RAR = (I.comp && I.comp.RAR) || [];
+    if (kind === "incantesimi") return function (a, b) { return (a.lv || 0) - (b.lv || 0) || a.n.localeCompare(b.n); };
+    if (kind === "pozioni") return function (a, b) { return RAR.indexOf(a.ra) - RAR.indexOf(b.ra) || a.n.localeCompare(b.n); };
+    if (kind === "bestiario") return function (a, b) { return a.cl.length - b.cl.length || a.n.localeCompare(b.n); };
+    return function (a, b) { return a.n.localeCompare(b.n); };
+  }
+  function chipIco(kind, k, v) {
+    if (kind === "incantesimi" && k === "el" && ELI[v]) return '<span class="ci" style="--cx:' + ELC[v] + '">' + ico(ELI[v]) + "</span>";
+    if (kind === "incantesimi" && k === "sc" && SCI[v]) return '<span class="ci" style="--cx:' + SCI[v][1] + '">' + ico(SCI[v][0]) + "</span>";
+    if (kind === "pozioni" && k === "ty" && POI[v]) return '<span class="ci" style="--cx:' + POI[v][1] + '">' + ico(POI[v][0]) + "</span>";
+    if (kind === "erbologia" && k === "ty" && PLI[v]) return '<span class="ci" style="--cx:' + PLI[v][1] + '">' + ico(PLI[v][0]) + "</span>";
+    if (kind === "bestiario" && k === "ca" && BEI[v]) return '<span class="ci" style="--cx:' + BEI[v][1] + '">' + ico(BEI[v][0]) + "</span>";
+    return "";
+  }
+  function card(kind, x, i) {
+    var lk = look(kind, x), s2 = sub(kind, x);
+    return '<button type="button" class="i2-cxc" data-i="' + i + '" style="--cx:' + lk[1] + '"><span class="o">' + ico(lk[0]) + "</span>" +
+      '<span class="t"><small>' + esc(kicker(kind, x)) + "</small><b" + (kind === "incantesimi" ? ' class="is-spell"' : "") + ">" + esc(x.n) + "</b>" + (s2 ? "<em>" + esc(s2) + "</em>" : "") + "<span class=\"p\">" + esc(desc(kind, x)) + "</span></span></button>";
+  }
+  function listPage(kind, p) {
+    var s = shell(kind, p);
+    s.body.innerHTML = '<p class="i2-empty">Si sfoglia il compendio…</p>';
+    data().then(function (D) {
+      var src = D[kind];
+      if (!src) { s.body.innerHTML = '<p class="i2-empty">Il compendio non è ancora arrivato.</p>'; return; }
+      if (kind === "razze") return razze(s, src);
+      if (kind === "mercato") return mercato(s, src);
+      var items = src.items.slice().sort(sorter(kind)), keys = items.map(function (x) { return keyOf(kind, x); }), defs = FILTERS[kind] || [];
+      var opts = {};
+      defs.forEach(function (f) { var seen = []; keys.forEach(function (k) { if (k[f[0]] && seen.indexOf(k[f[0]]) < 0) seen.push(k[f[0]]); }); opts[f[0]] = seen; });
+      if (opts.gr) opts.gr.sort();
+      if (kind === "incantesimi") {
+        var cnt = {}; items.forEach(function (x) { if (x.el) cnt[x.el] = 1; });
+        meta(s.band, "<span><b>" + items.length + "</b> incantesimi</span><span><b>" + opts.sc.length + "</b> scuole</span><span><b>" + Object.keys(cnt).length + "</b> elementi</span><span><b>3</b> gradi</span>");
+      } else meta(s.band, "<span><b>" + items.length + "</b> " + ({ pozioni: "pozioni", erbologia: "piante", bestiario: "creature" })[kind] + "</span>");
+      var extra = "";
+      if (kind === "bestiario") { var C = (I.comp && I.comp.CLS) || {}; extra = '<dl class="i2-cx-cls">' + Object.keys(C).map(function (k) { return "<div><dt>" + k + "</dt><dd>" + esc(C[k]) + "</dd></div>"; }).join("") + "</dl>"; }
+      if (kind === "incantesimi" && D.ELEMENTI) extra = '<div class="i2-cx-els">' + D.ELEMENTI.map(function (e) { return '<button type="button" data-el="' + esc(e[0]) + '" style="--cx:' + e[1] + '"><span class="ci">' + ico(ELI[e[0]]) + "</span><b>" + esc(e[0]) + "</b><em>" + esc(e[2]) + "</em></button>"; }).join("") + "</div>";
+      s.body.innerHTML = extra + '<div class="i2-cx-tools"><label class="i2-cx-q">' + ico("find") + '<input type="search" placeholder="Cerca per nome o effetto…" aria-label="Cerca"></label><span class="i2-cx-n"></span>' +
+        defs.map(function (f) { return '<div class="i2-cx-f" data-k="' + f[0] + '"><span>' + f[1] + '</span><button type="button" class="on" data-v="">Tutti</button>' + opts[f[0]].map(function (v) { return '<button type="button" data-v="' + esc(v) + '">' + chipIco(kind, f[0], v) + esc(v) + "</button>"; }).join("") + "</div>"; }).join("") +
+        '</div><div class="i2-cx-grid">' + items.map(function (x, i) { return card(kind, x, i); }).join("") + "</div>";
+      var st = { q: "" }, cards = qa(".i2-cxc", s.body), txts = items.map(function (x) { return fold([x.n, x.it, x.en, x.ds, x.la, x.ing, x.uso, x.el].join(" ")); });
+      function apply() {
+        var n = 0;
+        cards.forEach(function (c, i) {
+          var k = keys[i], ok = !st.q || txts[i].indexOf(st.q) > -1;
+          defs.forEach(function (f) { if (st[f[0]] && k[f[0]] !== st[f[0]]) ok = false; });
+          c.hidden = !ok; if (ok) n++;
+        });
+        q(".i2-cx-n", s.body).textContent = n + " su " + items.length;
+      }
+      function setF(k, v) { qa('.i2-cx-f[data-k="' + k + '"] button', s.body).forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); st[k] = v; apply(); }
+      s.body.addEventListener("click", function (e) {
+        var b = e.target.closest(".i2-cx-f button"); if (b) { setF(b.parentNode.getAttribute("data-k"), b.getAttribute("data-v")); return; }
+        var el = e.target.closest("[data-el]"); if (el) { var v = el.getAttribute("data-el"); setF("el", st.el === v ? "" : v); var t = q(".i2-cx-tools", s.body); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+        var c = e.target.closest(".i2-cxc"); if (c) openCx(kind, items[+c.getAttribute("data-i")]);
+      });
+      q(".i2-cx-q input", s.body).addEventListener("input", function (e) { st.q = fold(e.target.value); apply(); });
+      apply();
+      /* ?pag=…#Nome apre subito la voce */
+      var h = decodeURIComponent((location.hash || "").slice(1));
+      if (h) { var x = items.filter(function (y) { return y.n === h; })[0]; if (x) setTimeout(function () { openCx(kind, x); }, 300); }
+    });
+  }
+  function razze(s, src) {
+    var n = 0, all = [];
+    s.body.innerHTML = src.groups.map(function (g) {
+      return '<section class="i2-hsec i2-man-sec"><h2>' + esc(g.n) + '</h2><span class="i2-sc">' + esc(g.k || "") + "</span></section>" + (g.intro ? '<p class="i2-man-intro">' + esc(g.intro) + "</p>" : "") +
+        '<div class="i2-cx-grid">' + g.items.map(function (x) { var y = Object.assign({}, x); y.g = g.n; all.push(y); n++; return card("razze", y, all.length - 1); }).join("") + "</div>";
+    }).join("");
+    meta(s.band, "<span><b>" + n + "</b> voci</span><span><b>" + src.groups.length + "</b> gruppi</span>");
+    s.body.addEventListener("click", function (e) { var c = e.target.closest(".i2-cxc"); if (c) openCx("razze", all[+c.getAttribute("data-i")]); });
+  }
+  function mercato(s, src) {
+    meta(s.band, "<span><b>" + src.shops.length + "</b> botteghe</span><span>si paga in <b>galeoni</b>, falci e zellini</span>");
+    s.body.innerHTML = (src.intro ? '<p class="i2-man-intro">' + esc(src.intro) + "</p>" : "") + '<div class="i2-shops">' + src.shops.map(function (sh) {
+      var href = "/?act=Post&CODE=00&f=" + sh.f + "#acquisto=" + encodeURIComponent(sh.n);
+      return '<article class="i2-shop"><header><span class="o">' + ico("coin") + '</span><div><small>' + esc(sh.where) + "</small><h3>" + esc(sh.n) + "</h3></div></header><p>" + esc(sh.ds) + '</p><table class="i2-price"><tbody>' +
+        sh.items.map(function (x) { return "<tr><th>" + esc(x[0]) + (x[2] ? "<small>" + esc(x[2]) + "</small>" : "") + "</th><td>" + esc(x[1]) + "</td></tr>"; }).join("") +
+        '</tbody></table><a class="i2-btn" href="' + href + '">Entra e compra giocando</a></article>';
+    }).join("") + "</div>" + (src.rules ? '<section class="i2-hsec i2-man-sec"><h2>Come funziona</h2><span class="i2-sc">inventario e borsellino</span></section><div class="i2-man-txt">' + src.rules.map(function (r) { return "<p>" + esc(r) + "</p>"; }).join("") + "</div>" : "");
+  }
+
+  /* ---------- nelle giocate: incantesimi e pozioni cliccabili ---------- */
+  function linkify() {
+    var U = I.u || {}, f = U.fid ? U.fid() : "";
+    if (d.body.id !== "topic" || !(U.isGame && U.isGame(f))) return;
+    data().then(function (D) {
+      var spells = ((D.incantesimi || {}).items || []), pots = ((D.pozioni || {}).items || []), map = {}, names = [];
+      spells.forEach(function (x) { String(x.n).split(/\s*\/\s*/).forEach(function (n) { if (n.length > 3 && !map[n]) { map[n] = ["incantesimi", x]; names.push(n); } }); });
+      pots.forEach(function (x) { if (x.n.length > 6 && !map[x.n]) { map[x.n] = ["pozioni", x]; names.push(x.n); } });
+      if (!names.length) return;
+      names.sort(function (a, b) { return b.length - a.length; });
+      var re = new RegExp("(^|[^\\p{L}])(" + names.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")(?![\\p{L}])", "gu");
+      qa(".topic li.post tr.center td.right table.color td").forEach(function (cell) {
+        if (cell.getAttribute("data-i2cx")) return;
+        cell.setAttribute("data-i2cx", "1");
+        var used = {}, w = d.createTreeWalker(cell, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return n.parentNode.closest("a,button,code,pre,.quote,.code,blockquote,.i2-sig,.inc-sig,script,style,textarea") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } }), list = [], n;
+        while ((n = w.nextNode())) list.push(n);
+        list.forEach(function (node) {
+          var t = node.nodeValue; re.lastIndex = 0;
+          if (!re.test(t)) return;
+          re.lastIndex = 0;
+          var frag = d.createDocumentFragment(), last = 0, m, hit = false;
+          while ((m = re.exec(t))) {
+            var nm = m[2], at = m.index + m[1].length;
+            if (used[nm]) continue;
+            used[nm] = 1; hit = true;
+            frag.appendChild(d.createTextNode(t.slice(last, at)));
+            var r = map[nm], lk = look(r[0], r[1]), b = d.createElement("button");
+            b.type = "button"; b.className = "i2-cxl" + (r[0] === "incantesimi" ? " is-spell" : ""); b.style.setProperty("--cx", lk[1]);
+            b.setAttribute("data-cxk", r[0]); b.setAttribute("data-cxn", r[1].n); b.title = (r[0] === "incantesimi" ? r[1].it : r[1].ty) + " · apri nel compendio";
+            b.innerHTML = ico(lk[0]) + esc(nm);
+            frag.appendChild(b);
+            last = at + nm.length;
+          }
+          if (!hit) return;
+          frag.appendChild(d.createTextNode(t.slice(last)));
+          node.parentNode.replaceChild(frag, node);
+        });
+      });
+    });
+  }
+  d.addEventListener("click", function (e) {
+    var b = e.target.closest(".i2-cxl");
+    if (!b) return;
+    e.preventDefault();
+    I.cx(b.getAttribute("data-cxk"), b.getAttribute("data-cxn"));
+  });
+
+  I.i2manuale = function () {
+    var p = q("#inc-page");
+    if (p && !p.getAttribute("data-i2")) {
+      p.setAttribute("data-i2", "1"); p.setAttribute("data-inc", "1");
+      var k = p.getAttribute("data-page") || "";
+      if (k === "compendio") hub(p);
+      else if (TITLE[k]) listPage(k, p);
+    }
+    linkify();
+  };
 })();
 
 /* =====================================================================
@@ -2852,7 +3232,7 @@
     if (k === "compendio") compIndex(p);
     else if (COMPDEF[k] || k === "razze" || k === "mercato") render(k, p);
   }
-  I.comp = { render: render, page: page };
+  I.comp = { render: render, page: page, fx: { GR: GR, actOf: actOf, zone: zone, fitd: fitd }, CLS: CLS, RAR: RAR, PER: PER };
 
   /* =====================================================================
      v7 · GLI STRUMENTI DELLA REDAZIONE
