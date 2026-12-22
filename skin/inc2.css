@@ -3232,3 +3232,11 @@ html.inc-skin .i2-mal .i2-map-ink .rk { font-size: 13px; }
 html.inc-skin .i2-mal-note { margin: 8px 0 0 !important; color: var(--ink3); font: italic 400 14px/1.4 var(--f-body); }
 html.inc-skin .i2-cal-d b, html.inc-skin .i2-cal-d { color: var(--ink) !important; }
 html.inc-skin .i2-cal-d.is-today, html.inc-skin .i2-cal-d.is-today b { color: var(--bg) !important; }
+html.inc-skin .i2-ucard .i2-ubc, html.inc-skin .i2-ucard .i2-ubc b, html.inc-skin .i2-ucard .i2-ubc span { color: var(--plateFg) !important; }
+html.inc-skin .i2-ucard .i2-ubc .i2-snitch { width: 24px; height: 15px; }
+/* la ricevuta è carta, in Lumos come in Nox */
+html.inc-skin .i2-rc { background: #efe4c9 !important; color: #2a2118 !important; border-color: rgba(42, 33, 24, .25) !important; }
+html.inc-skin .i2-rc header b, html.inc-skin .i2-rc footer b, html.inc-skin .i2-rc li, html.inc-skin .i2-rc .i2-obj-n { color: #2a2118 !important; }
+html.inc-skin .i2-rc header small, html.inc-skin .i2-rc footer span, html.inc-skin .i2-rc header em { color: #6b5a45 !important; }
+html.inc-skin .i2-rc ul { border-bottom-color: rgba(42, 33, 24, .3) !important; }
+html.inc-skin .i2-rc-ex { display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--soft); font: 400 13px/1.4 ui-monospace, monospace; }

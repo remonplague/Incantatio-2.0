@@ -3566,25 +3566,25 @@
   var KEY = "inc2:malandrino", DAYS = 10;
   /* i luoghi: sezione, forma, etichetta, punto dove si fermano le impronte (mappa 1200 x 620) */
   var P = [
-    ["65123518", "M440 150 H640 V260 H440 Z", "Sala Grande", 540, 205],
-    ["65123519", "M660 150 H860 V260 H660 Z", "Aule e corridoi", 760, 205],
-    ["65123520", "M220 150 H420 V260 H220 Z", "Biblioteca", 320, 205],
-    ["65123521", "M880 70 H990 V260 H880 Z", "Torri e sotterranei", 935, 170],
-    ["65123522", "M660 70 H860 V132 H660 Z", "Infermeria e uffici", 760, 100],
-    ["65123523", "M110 95 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0 Z", "Torre di Grifondoro", 150, 95],
-    ["65123525", "M1010 95 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0 Z", "Torre di Corvonero", 1050, 95],
-    ["65123524", "M220 70 H420 V132 H220 Z", "Sala comune di Tassorosso", 320, 100],
-    ["65123526", "M440 70 H640 V132 H440 Z", "Sotterranei di Serpeverde", 540, 100],
-    ["65123527", "M120 330 a90 46 0 1 0 180 0 a90 46 0 1 0 -180 0 Z", "Campo da Quidditch", 210, 332],
-    ["65123528", "M360 300 H520 V370 H360 Z", "Le serre", 440, 335],
-    ["65123529", "M620 400 l30 -28 l30 28 V450 H620 Z", "Capanna del guardiacaccia", 650, 425],
-    ["65123340", "M760 330 a170 70 0 1 0 340 0 a170 70 0 1 0 -340 0 Z", "Il Lago Nero", 930, 330],
-    ["65123341", "M60 440 H560 V600 H60 Z", "La Foresta Proibita", 310, 520],
-    ["65123342", "M780 450 H1150 V600 H780 Z", "Hogsmeade", 965, 470],
-    ["65123530", "M800 500 H900 V585 H800 Z", "Tre Manici di Scopa", 850, 545],
-    ["65123531", "M915 500 H1005 V585 H915 Z", "Testa di Porco", 960, 545],
-    ["65123532", "M1020 500 H1135 V540 H1020 Z", "Botteghe del villaggio", 1077, 520],
-    ["65123533", "M1060 552 l28 -14 l28 14 V590 H1060 Z", "Stamberga Strillante", 1088, 572]
+    ["65123518", "M440 150 H640 V260 H440 Z", "Sala Grande", 540, 205, "Sala Grande"],
+    ["65123519", "M660 150 H860 V260 H660 Z", "Aule e corridoi", 760, 205, "Aule"],
+    ["65123520", "M220 150 H420 V260 H220 Z", "Biblioteca", 320, 205, "Biblioteca"],
+    ["65123521", "M880 70 H990 V260 H880 Z", "Torri e sotterranei", 935, 170, "Torri"],
+    ["65123522", "M660 70 H860 V132 H660 Z", "Infermeria e uffici", 760, 100, "Infermeria"],
+    ["65123523", "M110 95 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0 Z", "Torre di Grifondoro", 150, 95, "Grifondoro"],
+    ["65123525", "M1010 95 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0 Z", "Torre di Corvonero", 1050, 95, "Corvonero"],
+    ["65123524", "M220 70 H420 V132 H220 Z", "Sala comune di Tassorosso", 320, 100, "Tassorosso"],
+    ["65123526", "M440 70 H640 V132 H440 Z", "Sotterranei di Serpeverde", 540, 100, "Serpeverde"],
+    ["65123527", "M120 330 a90 46 0 1 0 180 0 a90 46 0 1 0 -180 0 Z", "Campo da Quidditch", 210, 332, "Quidditch"],
+    ["65123528", "M360 300 H520 V370 H360 Z", "Le serre", 440, 335, "Serre"],
+    ["65123529", "M620 400 l30 -28 l30 28 V450 H620 Z", "Capanna del guardiacaccia", 650, 425, "Capanna"],
+    ["65123340", "M760 330 a170 70 0 1 0 340 0 a170 70 0 1 0 -340 0 Z", "Il Lago Nero", 930, 330, "Lago Nero"],
+    ["65123341", "M60 440 H560 V600 H60 Z", "La Foresta Proibita", 310, 520, "Foresta Proibita"],
+    ["65123342", "M780 450 H1150 V600 H780 Z", "Hogsmeade", 965, 470, "Hogsmeade"],
+    ["65123530", "M800 500 H900 V585 H800 Z", "Tre Manici di Scopa", 850, 545, "Tre Manici"],
+    ["65123531", "M915 500 H1005 V585 H915 Z", "Testa di Porco", 960, 545, "Testa di Porco"],
+    ["65123532", "M1020 500 H1135 V540 H1020 Z", "Botteghe del villaggio", 1077, 520, "Botteghe"],
+    ["65123533", "M1060 552 l28 -14 l28 14 V590 H1060 Z", "Stamberga Strillante", 1088, 572, "Stamberga"]
   ];
   var CASTLE = "65123338", COMMON = "65123339";
   function ink() {
@@ -3592,8 +3592,8 @@
       '<path class="c" d="M600 280 V330 C600 360 640 380 650 400 M420 280 C430 300 440 300 440 300 M200 260 C170 290 190 300 210 300 M1000 260 C1040 280 900 300 930 300 M650 450 C700 470 760 470 800 500 M600 280 C560 330 400 400 310 440"/>' +
       '<g class="tr">' + [90, 140, 190, 240, 290, 340, 390, 440, 500].map(function (x, i) { var y = 470 + (i % 3) * 38; return '<path class="w" d="M' + x + " " + (y + 20) + " l14 -30 l14 30 Z M" + (x + 14) + " " + (y + 20) + ' v8"/>'; }).join("") + "</g>";
     P.forEach(function (p) {
-      var small = /Tre Manici|Testa|Botteghe|Stamberga|Capanna|Torre di/.test(p[2]);
-      o += '<g class="r is-link" data-f="' + p[0] + '"><path class="w" d="' + p[1] + '"/><text class="rn' + (small ? " sm" : "") + '" x="' + p[3] + '" y="' + (p[4] + (/Foresta|Hogsmeade/.test(p[2]) ? -40 : /Lago/.test(p[2]) ? -30 : -14)) + '">' + esc(p[2]) + '</text><text class="rk" data-cnt="' + p[0] + '" x="' + p[3] + '" y="' + (p[4] + 30) + '"></text></g>';
+      var small = /Tre Manici|Testa|Botteghe|Stamberga|Capanna|Torre di|Infermeria|Tassorosso|Serpeverde/.test(p[2]);
+      o += '<g class="r is-link" data-f="' + p[0] + '"><title>' + esc(p[2]) + '</title><path class="w" d="' + p[1] + '"/><text class="rn' + (small ? " sm" : "") + '" x="' + p[3] + '" y="' + (p[4] + (/Foresta|Hogsmeade/.test(p[2]) ? -40 : /Lago/.test(p[2]) ? -30 : /Stamberga|Botteghe/.test(p[2]) ? -2 : -14)) + '">' + esc(p[5] || p[2]) + '</text><text class="rk" data-cnt="' + p[0] + '" x="' + p[3] + '" y="' + (p[4] + 30) + '"></text></g>';
     });
     return o + '<text class="rn2" x="600" y="30">Il castello di Hogwarts</text>';
   }
