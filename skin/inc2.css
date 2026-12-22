@@ -3303,8 +3303,8 @@ html.inc-skin body.i2-sec.i2-cards.i2-game li.i2-tr .i2-num { display: flex; ali
 /* in prima pagina: l'atlante dei luoghi */
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas > table.mback, html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas > .i2-cath { display: none !important; }
 html.inc-skin body#board .i2-atl-hd { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: end; gap: 22px; min-height: 170px; margin: 0; padding: 22px 26px; overflow: hidden; background-color: #151210; background-position: center 40%; background-size: cover; color: #f1e7cf; cursor: pointer; isolation: isolate; }
-html.inc-skin body#board .i2-atl-hd::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8, 7, 6, .9), rgba(8, 7, 6, .55) 55%, rgba(8, 7, 6, .3)), linear-gradient(0deg, rgba(8, 7, 6, .7), transparent 70%); }
-html.inc-skin body#board .i2-atl-hd::after { content: ""; position: absolute; inset: 0; z-index: -2; background: inherit; filter: grayscale(1) sepia(.3) brightness(.85); transition: transform 1.2s var(--ease); }
+html.inc-skin body#board .i2-atl-hd::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8, 7, 6, .86), rgba(8, 7, 6, .4) 55%, rgba(8, 7, 6, .12)), linear-gradient(0deg, rgba(8, 7, 6, .6), transparent 70%); }
+html.inc-skin body#board .i2-atl-hd::after { content: ""; position: absolute; inset: 0; z-index: -2; background: inherit; filter: grayscale(1) sepia(.3) brightness(1.15) contrast(1.05); transition: transform 1.2s var(--ease); }
 html.inc-skin body#board .i2-atl-hd { background-blend-mode: luminosity; }
 html.inc-skin body#board .i2-atl-hd:hover::after { transform: scale(1.04); }
 html.inc-skin body#board .i2-atl-hd .n { align-self: start; color: rgba(241, 231, 207, .5); font: 700 56px/1 var(--f-display); }
@@ -3319,7 +3319,7 @@ html.inc-skin body#board .i2-atl-hd .i2-tg svg { width: 22px; height: 22px; fill
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas.shut .i2-atl-hd .i2-tg { transform: rotate(-90deg); }
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas > .mainbg { padding: 14px !important; border: 1px solid var(--hair2) !important; border-top: 0 !important; }
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] { position: relative; display: flex !important; flex-direction: column; gap: 10px; padding: 0 0 14px !important; overflow: hidden; border: 1px solid var(--hair2) !important; border-radius: 12px; background: var(--soft) !important; transition: transform .3s var(--ease), border-color .2s, box-shadow .3s; }
+html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] { position: relative; display: flex !important; flex-direction: column; align-items: stretch !important; gap: 10px; padding: 0 0 14px !important; text-align: left !important; overflow: hidden; border: 1px solid var(--hair2) !important; border-radius: 12px; background: var(--soft) !important; transition: transform .3s var(--ease), border-color .2s, box-shadow .3s; }
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f]:first-child { border-top: 1px solid var(--hair2) !important; }
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f]:hover { transform: translateY(-3px); border-color: var(--ink) !important; box-shadow: 0 20px 34px -24px rgba(0, 0, 0, .7); }
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f].on { border-color: #c9a45a !important; }
@@ -3335,3 +3335,7 @@ html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > 
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .zz { margin-top: auto !important; padding: 10px 16px 0 !important; border-top: 1px solid var(--hair) !important; }
 @media (max-width: 1000px) { html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list { grid-template-columns: 1fr; } html.inc-skin body#board .i2-atl-hd { grid-template-columns: minmax(0, 1fr) auto; } html.inc-skin body#board .i2-atl-hd .n, html.inc-skin body#board .i2-atl-hd .c { display: none; } }
+
+html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .bb h3, html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .bb h3.web { text-align: left !important; }
+html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .bb dl.subs { justify-content: flex-start; }
+html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .yy .i2-cnt { text-align: left !important; }
