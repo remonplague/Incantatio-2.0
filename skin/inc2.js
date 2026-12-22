@@ -493,7 +493,7 @@
 
     /* ---------- via ---------- */
     function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
-    if (BOARD) { safe(hero, "ingresso"); safe(trio, "riquadri"); safe(boardDress, "bacheca"); safe(trophies, "trofei"); }
+    if (BOARD) { safe(hero, "ingresso"); safe(trio, "riquadri"); safe(boardDress, "bacheca"); safe(function () { var b = q(".container > ul.board") || q("ul.board"); if (b && I.i2atlas) I.i2atlas(b); }, "atlante"); safe(trophies, "trofei"); }
     else if (I.camino) { /* la chat vive solo in prima pagina */ }
     if (window.DONI_PAGES) safe(window.DONI_PAGES, "pagine");
     safe(topicRows, "righe");
@@ -657,6 +657,7 @@
     B.classList.add("i2-sec", game ? "i2-game" : "i2-off");
     var subs = qa(".container > ul.board li[id^=f] h3 a").map(txt).filter(Boolean);
     var b = band({ crumbs: crumbs(f), title: name, art: game ? ART_GAME : sheets ? ART_SHEET : ART_OFF, cls: game ? "is-game" : "" });
+    if (game && I.i2place) { try { I.i2place(b, f, name); } catch (e) {} }
     var newA = q('.navsub a[href*="CODE=00"]'), newHref = newA ? newA.getAttribute("href") : "";
     if (U.api) U.api("/api.php?f=" + f).then(function (j) {
       var i = j.info || {}, mods = (i.mods || []).map(function (m) { return typeof m === "string" ? m : (m && (m.nickname || m.name)) || ""; }).filter(Boolean);
@@ -680,6 +681,7 @@
       : '<button type="button" class="i2-flt on" data-f="all">Tutte<em>·</em></button><button type="button" class="i2-flt" data-f="open">Aperte<em>·</em></button><button type="button" class="i2-flt" data-f="done">Chiuse<em>·</em></button>') +
       '</div><div class="i2-bar2r">' + (mark ? '<a class="i2-mark" href="' + esc(mark.getAttribute("href")) + '">Segna come lette</a>' : "") + '<span class="i2-pagslot"></span>' + (!game && newHref ? '<a class="i2-btn dark" href="' + esc(newHref) + '">Nuova discussione</a>' : "") + "</div>";
     host.appendChild(bar);
+    if (game && I.i2viewToggle) I.i2viewToggle(bar);
     forum.parentNode.insertBefore(host, forum);
     qa(".navsub", forum.parentNode).forEach(hide);
 
@@ -744,6 +746,7 @@
       return pool(work.slice(0, 40), 4, function (w) {
         return turnOf(w.t, w.key).then(function (tr) {
           if (!tr || !tr.order) return;
+          if (game && I.i2hereAdd && w.li.getAttribute("data-st") !== "done") tr.order.forEach(function (k) { if (/^pg:/.test(k)) I.i2hereAdd(tr.names[k], tr.pics[k], w.t); });
           var fc = q(".i2-faces", w.li), shown = tr.order.slice(0, 4);
           fc.innerHTML = shown.map(function (k) { return face(tr.pics[k], tr.names[k]); }).join("") + (tr.order.length > 4 ? '<b class="i2-more">+' + (tr.order.length - 4) + "</b>" : "");
           var lp = q(".i2-lph", w.li);
@@ -3668,6 +3671,136 @@
   };
   function boot() { try { I.i2malandrino(); } catch (e) {} }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 600); }); else setTimeout(boot, 600);
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · I LUOGHI
+   Il nuovo modo di impaginare le sezioni di gioco.
+   · In prima pagina ogni area (Hogwarts, Londra magica, …) è un atlante:
+     una fascia con la foto dell'area e i luoghi come carte con la loro foto.
+   · Dentro una sezione: la testata è la foto del luogo, con il tempo che
+     fa (neve, pioggia, nebbia, o il fuoco acceso se si è al chiuso), l'ora
+     del giorno, la luna e «Qui adesso», cioè chi ci ha giocato da poco.
+   · Le giocate diventano carte di scena (con «Elenco» per tornare alla
+     tabella): chi c'è, a chi tocca, quante risposte, l'ultimo messaggio.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ").replace(/\s+/g, " ").trim(); }
+  function ph(id, w) { return id && I.PH ? I.PH(id, w || 1600) : ""; }
+  var MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  var INDOOR = /sala grande|aule|biblioteca|torri e|infermeria|sale comuni|torre di|sala comune|sotterranei|capanna|tre manici|testa di porco|botteghe|paiolo|gringott|ministero|atrium|applicazione|ufficio misteri|san mungo|case e dimore|stamberga/;
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h); }
+  function today() { var n = new Date(); return new Date(n.getFullYear() - (I.YEARS || 40), n.getMonth(), n.getDate(), n.getHours()); }
+  /* il tempo che fa: deciso dal giorno e dall'area, uguale per tutti */
+  var WX = {
+    neve: ["Nevica", "Fuori nevica: dentro il fuoco scoppietta"],
+    nebbia: ["Nebbia bassa, fino alle ginocchia", "Fuori c'è nebbia: dentro, candele accese"],
+    pioggia: ["Piove, e non smette", "Fuori piove a dirotto"],
+    sereno: ["Cielo limpido, gelo", "Fuori è sereno e freddo"],
+    coperto: ["Cielo grigio, aria ferma", "Fuori è grigio"],
+    sole: ["Sole pallido", "Fuori c'è il sole"]
+  };
+  function weather(f, name) {
+    var t = today(), a = (I.u && I.u.areaOf ? I.u.areaOf(f) : "") || "hogwarts", m = t.getMonth(), winter = m === 11 || m <= 1, spring = m >= 2 && m <= 4;
+    var L = a === "londra" || a === "babbano" ? (winter ? ["pioggia", "nebbia", "coperto", "pioggia"] : ["pioggia", "coperto", "sole", "nebbia"])
+      : a === "estero" ? (winter ? ["neve", "sereno", "coperto"] : ["sole", "sereno", "coperto"])
+      : (winter ? ["neve", "neve", "nebbia", "sereno"] : spring ? ["pioggia", "sole", "coperto", "nebbia"] : ["sole", "sereno", "coperto", "pioggia"]);
+    var k = L[hash(a + t.getFullYear() + "-" + m + "-" + t.getDate()) % L.length], inside = INDOOR.test(fold(name));
+    return { k: k, inside: inside, t: WX[k][inside ? 1 : 0] };
+  }
+  function tod() {
+    var h = new Date().getHours();
+    return h < 5 ? ["notte", "È notte fonda"] : h < 11 ? ["mattina", "È mattina"] : h < 14 ? ["giorno", "È mezzogiorno"] : h < 18 ? ["pomeriggio", "È pomeriggio"] : h < 22 ? ["sera", "È sera"] : ["notte", "È notte"];
+  }
+  var SVG = {
+    cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>',
+    neve: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg>',
+    pioggia: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8a3 3 0 0 1 0 6zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/></svg>',
+    nebbia: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M2 13h20M5 17h14"/></svg>',
+    sereno: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    fuoco: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.5 0-6-2.4-6-5.6 0-3 2.2-4.4 3-7 1.6 1.2 2.2 2.6 2 4 1.2-.8 1.8-2.2 1.6-3.6C15.4 10.6 18 13 18 15.6 18 18.8 15.5 21 12 21z"/></svg>',
+    luna: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4a8 8 0 1 0 5 13.6A7 7 0 0 1 15 4z"/></svg>'
+  };
+  SVG.coperto = SVG.pioggia.replace(/M8 17l-1 3M12 17l-1 3M16 17l-1 3/, ""); SVG.sole = SVG.sereno;
+
+  /* ---------- dentro una sezione di gioco ---------- */
+  var HERE = {}, HERE_T = null;
+  I.i2place = function (band, f, name) {
+    if (!band || band.classList.contains("has-place")) return;
+    var P = (I.PLACES || {})[f]; if (!P) return;
+    var w = weather(f, name), td = tod(), t = today(), mo = I.u && I.u.moon ? I.u.moon(new Date()) : null;
+    band.classList.add("has-place", "wx-" + w.k, "tod-" + td[0]);
+    if (w.inside) band.classList.add("is-inside");
+    band.insertAdjacentHTML("afterbegin", '<div class="i2-place" aria-hidden="true"><div class="ph" style="background-image:url(\'' + esc(ph(P[1])) + '\')"></div><div class="wx"></div><div class="vg"></div></div>');
+    var wrap = q(".i2-w", band);
+    if (wrap) wrap.insertAdjacentHTML("beforeend", '<div class="i2-atmo">' +
+      '<span>' + SVG.cal + t.getDate() + " " + MESI[t.getMonth()] + " " + t.getFullYear() + " · " + td[1].replace(/^È /, "").toLowerCase() + "</span>" +
+      '<span>' + (w.inside ? SVG.fuoco : SVG[w.k]) + esc(w.t) + "</span>" +
+      (mo ? "<span>" + SVG.luna + esc(mo.full === 0 || mo.full >= 29 ? "Luna piena" : mo.name) + "</span>" : "") +
+      '<span class="here" data-here hidden><em>Qui adesso</em><b class="fc"></b></span></div>');
+  };
+  I.i2hereAdd = function (name, pic, t) {
+    if (!name || HERE[name]) return;
+    HERE[name] = { n: name, p: pic, t: t };
+    clearTimeout(HERE_T);
+    HERE_T = setTimeout(function () {
+      var box = q("[data-here]"); if (!box) return;
+      var L = Object.keys(HERE).map(function (k) { return HERE[k]; }).slice(0, 8);
+      q(".fc", box).innerHTML = L.map(function (x) { var u = x.p && /^\d{9,}-/.test(x.p) && I.PH ? I.PH(x.p, 120) : x.p; return '<a href="/?t=' + esc(x.t) + '" title="' + esc(x.n) + '">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "<i>" + esc(x.n.charAt(0)) + "</i>") + "</a>"; }).join("");
+      box.hidden = !L.length;
+    }, 120);
+  };
+  /* carte o elenco */
+  I.i2viewToggle = function (bar) {
+    if (!bar || q(".i2-view", bar)) return;
+    var v = "cards"; try { v = localStorage.getItem("inc2:view") || "cards"; } catch (e) {}
+    d.body.classList.toggle("i2-cards", v === "cards");
+    var r = q(".i2-bar2r", bar) || bar;
+    r.insertAdjacentHTML("afterbegin", '<div class="i2-view" role="group" aria-label="Come vedere le giocate"><button type="button" data-v="cards"' + (v === "cards" ? ' class="on"' : "") + ' title="Carte di scena"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button><button type="button" data-v="list"' + (v === "list" ? ' class="on"' : "") + ' title="Elenco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>');
+    qa(".i2-view button", r).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-v");
+        qa(".i2-view button", r).forEach(function (x) { x.classList.toggle("on", x === b); });
+        d.body.classList.toggle("i2-cards", k === "cards");
+        try { localStorage.setItem("inc2:view", k); } catch (e) {}
+      });
+    });
+  };
+
+  /* ---------- in prima pagina: l'atlante dei luoghi ---------- */
+  I.i2atlas = function (board) {
+    var A = I.AREAS || {}, P = I.PLACES || {}, byCat = {};
+    Object.keys(A).forEach(function (k) { byCat[A[k].cat] = k; });
+    qa(":scope > li.i2-cat", board).forEach(function (li) {
+      var k = byCat[li.id];
+      if (!k || li.classList.contains("i2-atlas")) return;
+      var a = A[k], rows = qa("li[id^=f]", li), act = 0, top = 0, msg = 0;
+      li.classList.add("i2-atlas");
+      rows.forEach(function (f) {
+        var id = f.id.slice(1), p = P[id];
+        if (/(^|\s)on(\s|$)/.test(f.className)) act++;
+        var n = (q(".yy", f) ? q(".yy", f).textContent : "").match(/\d[\d.]*/g) || [];
+        top += parseInt(String(n[0] || 0).replace(/\./g, ""), 10) || 0; msg += parseInt(String(n[1] || 0).replace(/\./g, ""), 10) || 0;
+        if (!q(".i2-fph", f)) f.insertAdjacentHTML("afterbegin", '<span class="i2-fph" aria-hidden="true"' + (p ? ' style="background-image:url(\'' + esc(ph(p[1], 700)) + '\')"' : "") + "></span>");
+        if (p && p[2] && !q(".i2-fline", f)) { var bb = q(".bb", f), h4 = bb && q("h4", bb); if (bb && (!h4 || !h4.textContent.trim())) bb.insertAdjacentHTML("beforeend", '<p class="i2-fline">' + esc(p[2]) + "</p>"); }
+      });
+      var hd = d.createElement("div");
+      hd.className = "i2-atl-hd";
+      hd.style.backgroundImage = "url('" + ph(a.img, 1800) + "')";
+      hd.innerHTML = '<span class="n">' + esc(a.num || "") + '</span><div class="t"><small>' + (rows.length === 1 ? "un luogo" : rows.length + " luoghi") + (act ? " · " + act + (act === 1 ? " acceso" : " accesi") : "") + "</small><h3>" + esc(a.n) + "</h3><p>" + esc(a.s) + '</p></div><div class="c"><span><b>' + top + "</b>giocate</span><span><b>" + (top + msg) + '</b>messaggi</span></div><span class="i2-tg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>';
+      var mb = q(":scope > .mainbg", li);
+      li.insertBefore(hd, mb || null);
+      hd.addEventListener("click", function () {
+        li.classList.toggle("shut");
+        try { var s = (localStorage.getItem("inc2:shut") || "").split(",").filter(Boolean); var i = s.indexOf(li.id); if (li.classList.contains("shut")) { if (i < 0) s.push(li.id); } else if (i >= 0) s.splice(i, 1); localStorage.setItem("inc2:shut", s.join(",")); } catch (e) {}
+      });
+    });
+  };
 })();
 
 /* =====================================================================
