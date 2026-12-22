@@ -1021,6 +1021,9 @@
       '<h2 class="i2-sys-h">Come si tira</h2><div class="i2-sys-rules">' + rules + "</div>" +
       '<h2 class="i2-sys-h">Le dodici azioni</h2><div class="i2-sys-acts">' + acts + "</div>" +
       '<h2 class="i2-sys-h">Le otto discipline</h2><div class="i2-sys-disc">' + disc + "</div>" +
+      (S.ARCH ? '<h2 class="i2-sys-h">Gli otto archetipi</h2><p class="i2-sys-lead2">La disciplina dice come fai magia; l’archetipo dice chi sei. Ogni archetipo ha una Bilancia tra due principi.</p><div class="i2-sys-disc">' + S.ARCH.map(function (a) {
+        return '<details class="i2-sys-d is-arch"><summary><span class="sw"></span><b>' + esc(a.n) + "</b><em>«" + esc(a.motto) + "»</em><small>" + esc(a.bil[0]) + " · " + esc(a.bil[1]) + "</small></summary><p>" + esc(a.d) + '</p><dl><div><dt>La Bilancia</dt><dd>' + esc(a.bil[0]) + " contro " + esc(a.bil[1]) + "</dd></div><div><dt>Domande</dt><dd>" + a.q.map(esc).join(" ") + "</dd></div><div><dt>Segna esperienza</dt><dd>" + esc(a.xp) + "</dd></div></dl></details>";
+      }).join("") + "</div>" : "") +
       '<p class="i2-sys-cr">Forged in the Dark è un sistema di John Harper (One Seven Design), con licenza Creative Commons Attribution 3.0. Questo adattamento è scritto per Incantatio.</p></div>';
   }
   function systemPosts() {
@@ -1041,6 +1044,7 @@
     safe(function () { servicePage(); }, "servizio");
     safe(function () { systemPosts(); }, "sistema");
     safe(function () { if (I.i2manuale) I.i2manuale(); }, "manuale");
+    safe(function () { if (I.i2profilo) I.i2profilo(); }, "profilo");
     /* il vecchio selettore a tutto schermo non serve: c'è «Entri come» */
     var kill = function () { qa(".inc-pick").forEach(function (m) { m.remove(); }); };
     kill();
@@ -1872,10 +1876,10 @@
       /* le stanze */
       '<g class="r" data-r="bib"><path class="w" d="M80 66 H360 V214 H80 Z M96 82 V198 M120 82 V198 M144 82 V198"/><text class="rn" x="220" y="96">Biblioteca</text><text class="rv" x="220" y="152" data-v="posts">—</text><text class="rk" x="220" y="176">messaggi scritti</text></g>' +
       '<g class="r" data-r="sala"><path class="w" d="M430 66 H770 V214 H430 Z M460 100 H740 M460 180 H740"/><text class="rn" x="600" y="92">Sala Grande</text><text class="rv" x="600" y="148" data-v="pg">—</text><text class="rk" x="600" y="172">personaggi al castello</text></g>' +
-      '<g class="r" data-r="torre"><circle class="w" cx="1010" cy="140" r="78"/><circle class="w" cx="1010" cy="140" r="58" stroke-dasharray="3 6"/><text class="rn" x="1010" y="104">Torre di Astronomia</text><text class="rv" x="1010" y="150" data-v="games">—</text><text class="rk" x="1010" y="172">giocate aperte</text></g>' +
-      '<g class="r" data-r="trofei"><path class="w" d="M80 286 H360 V404 H80 Z"/><path class="w" d="M108 304 l10 -10 10 10 M240 304 l10 -10 10 10" /><text class="rn" x="220" y="312">Sala dei Trofei</text><text class="rv" x="220" y="362" data-v="rec">—</text><text class="rk" x="220" y="384">il record di presenze</text></g>' +
-      '<g class="r" data-r="sott"><path class="w" d="M440 286 H560 V404 H440 Z M640 286 H760 V404 H640 Z"/><path class="w" d="M452 300 h96 M452 316 h96 M452 332 h96 M652 300 h96 M652 316 h96 M652 332 h96" stroke-dasharray="2 5"/><text class="rn" x="500" y="372">Sotterranei</text><text class="rn" x="700" y="372">Cucine</text></g>' +
-      '<g class="r" data-r="gufi"><path class="w" d="M840 286 H1120 V404 H840 Z M980 286 V404"/><text class="rn" x="910" y="314">Guferia</text><text class="rk" x="910" y="352" data-v="owl">gufi alla finestra</text><text class="rn" x="1050" y="314">Portone</text><text class="rk" x="1050" y="352" data-v="last">—</text></g>' +
+      '<g class="r" data-r="torre"><circle class="w" cx="1010" cy="140" r="78"/><circle class="w" cx="1010" cy="140" r="58" stroke-dasharray="3 6"/><text class="rn" x="1010" y="52">Torre di Astronomia</text><text class="rv" x="1010" y="148" data-v="games">—</text><text class="rk" x="1010" y="170">giocate aperte</text></g>' +
+      '<g class="r" data-r="trofei"><path class="w" d="M80 286 H360 V404 H80 Z"/><text class="rn" x="220" y="312">Sala dei Trofei</text><text class="rv" x="220" y="362" data-v="rec">—</text><text class="rk" x="220" y="384">il record di presenze</text></g>' +
+      '<g class="r" data-r="sott"><path class="w" d="M425 286 H570 V404 H425 Z M630 286 H775 V404 H630 Z"/><path class="w" d="M440 300 h115 M440 316 h115 M440 332 h115 M645 300 h115 M645 316 h115 M645 332 h115" stroke-dasharray="2 5"/><text class="rn sm" x="497" y="374">Sotterranei</text><text class="rn sm" x="702" y="374">Cucine</text></g>' +
+      '<g class="r" data-r="gufi"><path class="w" d="M840 286 H1120 V404 H840 Z M980 286 V404"/><text class="rn" x="910" y="316">Guferia</text><text class="rk" x="910" y="350">alla finestra</text><text class="rn2" x="910" y="378" data-v="owl">—</text><text class="rn" x="1050" y="316">Portone</text><text class="rk" x="1050" y="350">ultimo arrivo</text><text class="rn2" x="1050" y="378" data-v="last">—</text></g>' +
       /* la rosa e il titolo */
       '<g class="ro" transform="translate(600 238)"><circle r="2"/></g>';
   }
@@ -1885,7 +1889,7 @@
     var steps = "";
     for (var k = 0; k < 5; k++) {
       var side = k % 2 ? 5 : -5, b = off - k * 0.55;
-      steps += '<g class="ft" style="--o:' + (1 - k * 0.18) + '"><g transform="translate(0 ' + side + ') scale(' + (k % 2 ? "1 -1" : "1 1") + ')">' + feet() + '</g><animateMotion dur="' + dur + 's" begin="' + b + 's" repeatCount="indefinite" rotate="auto" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear" path="' + p + '"/></g>';
+      steps += '<g class="ft" style="--o:' + (1 - k * 0.18) + '"><g transform="translate(0 ' + side + ') scale(' + (k % 2 ? "1.35 -1.35" : "1.35 1.35") + ')">' + feet() + '</g><animateMotion dur="' + dur + 's" begin="' + b + 's" repeatCount="indefinite" rotate="auto" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear" path="' + p + '"/></g>';
     }
     var w = Math.max(54, Math.round(u.n.length * 7.6 + 26));
     var tag = '<g class="tg"><a href="/?act=Profile&amp;MID=' + esc(u.mid) + '"><path class="bn" style="--bc:' + col + '" d="M' + (-w / 2) + ' -32 H' + (w / 2) + ' l-6 9 6 9 H' + (-w / 2) + ' l6 -9 Z"/><text y="-19">' + esc(u.n) + "</text></a>" +
@@ -1910,8 +1914,8 @@
     var N = numbers();
     qa("[data-v]", SVG).forEach(function (t) {
       var k = t.getAttribute("data-v");
-      if (k === "last") { var m = N.last.match(/(?:arrivo|arrivato|arrivata)[^è]*è\s+([^,.]+)/i); t.textContent = m ? "ultimo arrivo: " + m[1].trim() : "il portone è aperto"; return; }
-      if (k === "owl") { var b = q(".menuwrap a[href*=\"act=Msg\"] .i2b"); t.textContent = b ? txt(b) + " gufi alla finestra" : "nessun gufo in arrivo"; return; }
+      if (k === "last") { var m = N.last.match(/(?:arrivo|arrivato|arrivata)[^è]*è\s+([^,.]+)/i); var nm = m ? m[1].trim() : "il portone è aperto"; t.textContent = nm.length > 18 ? nm.slice(0, 17) + "…" : nm; return; }
+      if (k === "owl") { var b = q(".menuwrap a[href*=\"act=Msg\"] .i2b"); t.textContent = b ? (txt(b) === "1" ? "un gufo" : txt(b) + " gufi") : "nessun gufo"; return; }
       t.textContent = N[k] || "—";
     });
   }
@@ -1974,6 +1978,134 @@
   I.i2mappa = build;
   function start() { setTimeout(build, 50); }
   if (d.readyState === "complete") start(); else addEventListener("load", start);
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · LA TESSERA DEL REGISTRO (il profilo dell'utente)
+   Una fascia scura con il ritratto, il nome, lo stato e i pulsanti;
+   sotto, la galleria di tutti i suoi personaggi (un account ne ha più
+   d'uno), poi il giocatore, la firma e chi ha sfogliato la tessera.
+   I dati si leggono dal profilo di ForumFree, che resta nascosto.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function txt(e) { return e ? String(e.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+  function pic(u, w) { u = u || ""; if (/^\d{9,}-/.test(u) && I.PH) u = I.PH(u, w || 400); return u; }
+  var HC = { grifondoro: "#8b2a22", serpeverde: "#24573f", corvonero: "#2b4a80", tassorosso: "#c0952f" };
+  var P = {
+    group: "M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z",
+    gender: "M12 12.5a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0",
+    lang: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z",
+    quill: "M20 3c-7 1-11.5 6.5-13.5 14L5 21l3-3.5c5.5-1 9.5-4.5 11.5-10-2.2 0-4 .8-5.4 2 1.3-2.6 3.2-4.6 5.9-6.5zM4 21h7",
+    door: "M14 4H6v16h8M14 4l5 2v12l-5 2zM10.5 12h.01",
+    clock: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM12 7.5V12l3 2",
+    star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z",
+    castle: "M4 21V10l3-3 3 3v11M14 21V7l3-4 3 4v14M10 21v-6h4v6M2 21h20",
+    owl: "M6 5l2.5 2.2A6 6 0 0 1 12 6a6 6 0 0 1 3.5 1.2L18 5v7a6 6 0 0 1-6 7 6 6 0 0 1-6-7zM9.5 12.6a1.6 1.6 0 1 0 0-3.2a1.6 1.6 0 0 0 0 3.2zM14.5 12.6a1.6 1.6 0 1 0 0-3.2a1.6 1.6 0 0 0 0 3.2z",
+    mail: "M3 6h18v12H3zM3 6l9 7 9-7",
+    feather: "M20 4c-8 0-14 6-14 14l-2 2M6 18c5 0 10-3 12-9h-5l4-3",
+    find: "M10.5 4.5a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM15 15l5 5",
+    pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3",
+    eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z"
+  };
+  function ico(k) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (P[k] || P.star) + '"/></svg>'; }
+
+  /* le scatole del piede finite dentro un tag lasciato aperto (succede nei profili): tornano al loro posto */
+  function rescue() {
+    var B = d.body, list = ["#i2st", "#i2pt", "#i2cr"].map(function (s) { return q(s); }).filter(Boolean);
+    var ff = q("[id$=\"-box\"]"), foot = ff ? ff.closest(".footer") : q(".footer");
+    if (foot) list.push(foot);
+    if (!list.some(function (e) { return e.parentElement !== B; })) return;
+    list.forEach(function (e) { B.appendChild(e); });
+  }
+
+  function dd(sel) { var x = q(".profile dl." + sel + " dd") || q(".profile dl#" + sel + " dd"); return x; }
+  function build() {
+    if (!/^profile$/i.test((I.u && I.u.param ? I.u.param("act") : "") || "") || q("#i2pf")) return;
+    var prof = q(".profile"); if (!prof) return;
+    var mid = (I.u.param("MID") || "").replace(/\D/g, "");
+    var box = prof.parentElement || d.body, mine = /box_mine/.test(box.className), online = /box_online/.test(box.className);
+    var nick = txt(q(".left .nick", prof)) || txt(q(".left h2", prof)) || "Mago senza nome";
+    var av = q(".left .avatar img", prof), avs = av ? av.getAttribute("src") || "" : "";
+    var grp = txt(dd("profile-group")) || txt(q(".inc-pf-grp", prof));
+    var posts = txt(dd("profile-posts")), joined = txt(dd("profile-joined")), last = txt(dd("profile-lastaction")).replace(/\s*\*$/, "");
+    var mpA = q("dl.profile-mp a", prof), srch = q("dl.profile-search a", prof);
+    var nPosts = (posts.match(/^[\d.]+/) || [""])[0], perDay = (posts.match(/giorno:\s*([\d,]+)/) || [])[1] || "";
+    var staff = /staff|amministr|moderat|founder/i.test(grp);
+    d.body.classList.add("i2-pfp");
+    /* la fascia */
+    var cr = '<a href="/">Incantatio</a><i>›</i><a href="/?act=Members">L’albo degli iscritti</a><i>›</i><span>' + esc(nick) + "</span>";
+    var band = I.i2band ? I.i2band({ crumbs: cr, title: nick, lead: "", cls: "is-pf" }) : null;
+    if (band) {
+      var w = q(".i2-w", band);
+      w.insertAdjacentHTML("afterbegin", '<div class="i2-pf-av"><span>' + (avs ? '<img src="' + esc(avs) + '" alt="">' : ico("gender")) + '</span><i class="' + (online ? "on" : "") + '"></i></div>');
+      var h1 = q("h1", band);
+      h1.insertAdjacentHTML("beforebegin", '<small class="i2-pf-k">Registro del castello · Tessera n° ' + esc(mid) + "</small>");
+      h1.insertAdjacentHTML("afterend", '<div class="i2-pf-st">' + (grp ? '<span class="i2-ribbon' + (staff ? " is-staff" : "") + '">' + esc(grp) + "</span>" : "") +
+        '<span class="dot' + (online ? " on" : "") + '">' + (online ? "Al castello adesso" : "Fuori dal castello" + (last ? " · visto il " + esc(last) : "")) + "</span>" + (joined ? "<span>iscritto il " + esc(joined.split(",")[0]) + "</span>" : "") + "</div>" +
+        '<div class="i2-pf-btns">' + (mpA ? '<a class="i2-btn light" href="' + esc(mpA.getAttribute("href")) + '">' + ico("owl") + "Manda un gufo</a>" : "") + (srch ? '<a class="i2-btn" href="' + esc(srch.getAttribute("href")) + '">' + ico("find") + "I suoi messaggi</a>" : "") + (mine ? '<a class="i2-btn" href="https://msg.forumfree.it/?act=UserCP&amp;CODE=01&amp;c=1089982">' + ico("pen") + "Modifica il profilo</a>" : "") + "</div>");
+      var meta = q(".i2-meta", band);
+      if (meta) meta.innerHTML = (nPosts ? "<span><b>" + esc(nPosts) + "</b> messaggi" + (perDay ? " · " + esc(perDay) + " al giorno" : "") + "</span>" : "") + '<span class="i2-pf-npg"></span>';
+    }
+    /* il corpo */
+    var host = d.createElement("section");
+    host.id = "i2pf"; host.className = "i2-pf";
+    var rows = [];
+    function row(k, label, el, html) { var v = html != null ? html : (el ? el.innerHTML.trim() : ""); if (v && txt(el || { textContent: v.replace(/<[^>]+>/g, "") })) rows.push('<div class="i2-pf-r"><span class="o">' + ico(k) + "</span><div><small>" + esc(label) + "</small><b>" + v + "</b></div></div>"); }
+    row("group", "Gruppo", dd("profile-group"));
+    row("gender", "Sesso", dd("profile-gender"));
+    row("lang", "Lingua", dd("profile-lang"));
+    row("quill", "Messaggi", null, nPosts ? esc(nPosts) + (perDay ? " <em>" + esc(perDay) + " al giorno</em>" : "") : "");
+    row("door", "Iscritto il", null, esc(joined));
+    row("clock", "Ultimo accesso", null, esc(last));
+    row("star", "Siti preferiti", dd("profile-favs"));
+    row("castle", "Ultimo sito visitato", dd("profile-lastforum"));
+    row("mail", "Email", dd("profile-email"));
+    row("feather", "Altri contatti", dd("profile-contacts"));
+    var sig = q("#tab4", prof), sigH = sig ? sig.innerHTML.replace(/<h3[^>]*>[\s\S]*?<\/h3>/i, "").trim() : "";
+    var trk = q("#tab102 ul", prof), visits = trk ? qa("li", trk).map(function (li) { var a = q("a", li), im = q("img", li); return a ? '<a href="' + esc(a.getAttribute("href")) + '">' + (im ? '<img src="' + esc(im.getAttribute("src")) + '" alt="">' : "") + "<span>" + esc(txt(a)) + "</span><small>" + esc(txt(li).replace(txt(a), "").trim()) + "</small></a>" : ""; }).filter(Boolean) : [];
+    var secs = [["pg", "I personaggi", "dietro la bacchetta"], ["gio", "Il giocatore", "dal registro di ForumFree"]];
+    if (sigH && txt(sig).length > 6) secs.push(["firma", "La firma", "in fondo a ogni lettera"]);
+    if (visits.length) secs.push(["vis", "Chi ha sfogliato la tessera", "le ultime visite"]);
+    host.innerHTML = '<nav class="i2-pf-tabs">' + secs.map(function (s, i) { return '<a href="#i2pf-' + s[0] + '"' + (i ? "" : ' class="on"') + "><span>" + ["I", "II", "III", "IV"][i] + "</span>" + s[1] + "</a>"; }).join("") + "</nav>" +
+      secs.map(function (s) {
+        var body = s[0] === "pg" ? '<div class="i2-pf-pgs"><p class="i2-empty">Si sfoglia il registro…</p></div>' : s[0] === "gio" ? '<div class="i2-pf-grid">' + rows.join("") + "</div>" : s[0] === "firma" ? '<div class="i2-pf-sig">' + sigH + "</div>" : '<div class="i2-pf-vis">' + visits.join("") + "</div>";
+        return '<section class="i2-pf-s" id="i2pf-' + s[0] + '"><div class="i2-hsec"><h2>' + s[1] + '</h2><span class="i2-sc">' + s[2] + "</span></div>" + body + "</section>";
+      }).join("");
+    var c = prof.parentNode;
+    c.insertBefore(host, prof);
+    prof.classList.add("i2-gone"); prof.style.setProperty("display", "none", "important");
+    qa(".inc-prof-pgs").forEach(function (x) { x.style.setProperty("display", "none", "important"); });
+    qa(".container > ul.nav").forEach(function (u) { u.style.setProperty("display", "none", "important"); });
+    /* i personaggi: tutti, non uno solo */
+    var SYS = window.PZ_SYS;
+    if (I.d && I.d.chars) I.d.chars(function (x) { return String(x.mid) === mid; }).then(function (l) {
+      var g = q(".i2-pf-pgs", host);
+      l = (l || []).slice().sort(function (a, b) { var r = function (x) { return x.status === "cimitero" ? 2 : x.status === "png" ? 1 : 0; }; return r(a) - r(b) || String(a.nome).localeCompare(String(b.nome)); });
+      var n = q(".i2-pf-npg", band || d); if (n) n.innerHTML = "<b>" + l.length + "</b> personagg" + (l.length === 1 ? "io" : "i");
+      if (!l.length) { g.innerHTML = '<p class="i2-empty">Nessuna scheda, per ora. ' + (mine ? '<a href="/?f=65123333">Scrivi la prima nello Schedario</a>.' : "") + "</p>"; return; }
+      g.innerHTML = l.map(function (x) {
+        var hk = String(x.casa || "").toLowerCase(), dk = SYS && SYS.discOf ? SYS.discOf(x) : null, ar = SYS && SYS.archOf ? SYS.archOf(x) : null, u = pic(x.ritratto || "", 500);
+        var role = x.ruolo && /stud/i.test(x.ruolo) ? (x.anno ? x.anno + "° anno" : "Studente") : (x.occupazione || x.ruolo || "");
+        var badge = x.status === "cimitero" ? '<i class="bd is-dead">Cimitero</i>' : x.status === "png" ? '<i class="bd">PNG</i>' : x.status && x.status !== "approvata" ? '<i class="bd is-rev">In revisione</i>' : "";
+        return '<button type="button" class="i2-pf-pc' + (x.status === "cimitero" ? " is-dead" : "") + '" data-i2pg="' + esc(x.t) + '" style="--h:' + (HC[hk] || "#86745f") + (dk ? ";--dc:" + dk.c : "") + '">' +
+          '<span class="ph">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "<b>" + esc((x.nome || "?").charAt(0)) + "</b>") + badge + (dk ? '<span class="dk"><i></i>' + esc(dk.n) + "</span>" : "") + "</span>" +
+          '<span class="tx"><b>' + esc(x.nome) + "</b>" + (x.alias ? "<em>«" + esc(x.alias) + "»</em>" : "") + "<small>" + esc([role, x.casa].filter(Boolean).join(" · ")) + "</small>" + (ar ? '<small class="ar">' + esc(ar.n) + "</small>" : "") + "</span></button>";
+      }).join("");
+    }).catch(function () {});
+    /* le linguette seguono lo scroll */
+    var tabs = qa(".i2-pf-tabs a", host);
+    tabs.forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); var t = q(a.getAttribute("href")); if (t) scrollTo({ top: t.getBoundingClientRect().top + scrollY - 130, behavior: "smooth" }); }); });
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) tabs.forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id); }); }); }, { rootMargin: "-40% 0px -55% 0px" });
+      qa(".i2-pf-s", host).forEach(function (s) { io.observe(s); });
+    }
+  }
+  I.i2profilo = function () { try { rescue(); } catch (e) {} build(); };
 })();
 
 /* =====================================================================
@@ -3082,6 +3214,15 @@
   function chips(v) {
     return String(v || "").split(/\s*[,;]\s*/).filter(Boolean).map(function (x) { return '<i class="inc-chip">' + esc(x) + "</i>"; }).join("");
   }
+  /* l'archetipo e la Bilancia tra i suoi due principi */
+  function archBlock(c, SYS) {
+    var ar = SYS && SYS.archOf ? SYS.archOf(c) : null;
+    if (!ar) return c.archetipo ? '<div class="i2-fd-arch"><div class="t"><small>Archetipo</small><b>' + esc(c.archetipo) + "</b></div></div>" : "";
+    var b = SYS.balOf(c, ar), v = b ? b.v : 0, notch = "";
+    for (var k = 3; k >= -3; k--) notch += "<i" + (k === v ? ' class="on"' : k === 0 ? ' class="z"' : "") + "></i>";
+    return '<div class="i2-fd-arch"><div class="t"><small>Archetipo</small><b>' + esc(ar.n) + "</b><em>«" + esc(ar.motto) + "»</em><p>" + esc(ar.d) + "</p></div>" +
+      '<div class="bal" style="--v:' + v + '"><small>La Bilancia</small><div class="bar"><span class="l' + (v > 0 ? " on" : "") + '">' + esc(ar.bil[0]) + '</span><span class="n">' + notch + '</span><span class="r' + (v < 0 ? " on" : "") + '">' + esc(ar.bil[1]) + "</span></div><p>" + (v === 0 ? "In equilibrio" : "Pende verso " + esc(v > 0 ? ar.bil[0] : ar.bil[1]) + " (" + Math.abs(v) + " su 3)") + "</p></div></div>";
+  }
   function sheetHtml(c, t) {
     var hk = houseKey(c.casa), H = HOUSES[hk], stud = /stud/.test(fold(c.ruolo));
     var HV = { grifondoro: "var(--gr)", serpeverde: "var(--se)", corvonero: "var(--co)", tassorosso: "var(--ta)" };
@@ -3102,7 +3243,7 @@
       var tr4 = ""; for (var z = 0; z < 4; z++) tr4 += "<i" + (z < traumi.length ? ' class="on"' : "") + "></i>";
       part("disciplina", "La disciplina", "Forged in the Dark · come lavora la sua magia",
         (dk ? '<div class="i2-fd-disc" style="--dc:' + dk.c + ";--dc2:" + dk.c2 + '"><div class="fx">' + (window.PZ_FX ? PZ_FX(dk.k) : "") + '</div><div><small>Disciplina</small><b>' + esc(dk.n) + "</b><em>«" + esc(dk.motto) + "»</em><p>" + esc(dk.d) + "</p></div></div>" : (c.disciplina ? '<div class="i2-fd-disc"><div><small>Disciplina</small><b>' + esc(c.disciplina) + "</b></div></div>" : "")) +
-        '<div class="i2-fd-meters"><div><small>Stress</small><span class="i2-fd-trk">' + trk + "</span><b>" + st + " / 9</b></div><div><small>Traumi</small><span class=\"i2-fd-trk t\">" + tr4 + "</span><b>" + (traumi.length ? esc(traumi.join(", ")) : "nessuno") + "</b></div><div><small>Ferite</small><b>" + esc(c.ferite || "nessuna") + "</b></div>" + (c.archetipo ? "<div><small>Archetipo</small><b>" + esc(c.archetipo) + "</b></div>" : "") + (c.bilancia ? "<div><small>Bilancia</small><b>" + esc(c.bilancia) + "</b></div>" : "") + "</div>" +
+        '<div class="i2-fd-meters"><div><small>Stress</small><span class="i2-fd-trk">' + trk + "</span><b>" + st + " / 9</b></div><div><small>Traumi</small><span class=\"i2-fd-trk t\">" + tr4 + "</span><b>" + (traumi.length ? esc(traumi.join(", ")) : "nessuno") + "</b></div><div><small>Ferite</small><b>" + esc(c.ferite || "nessuna") + "</b></div>" + "</div>" + archBlock(c, SYS) +
         '<div class="i2-fd-acts">' + SYS.ATTR.map(function (a) {
           var tot = 0, rows = a.act.map(function (x) { var v = parseInt(c[x[0]], 10) || 0; if (v > 0) tot++; return '<div class="i2-fd-act' + (v ? " has" : "") + '" title="' + esc(x[2]) + '"><span>' + x[1] + "</span>" + dots(v) + "</div>"; }).join("");
           return '<div class="i2-fd-at"><header><b>' + a.n + "</b>" + dots(tot) + "<small>" + esc(a.s) + "</small></header>" + rows + "</div>";
@@ -3132,7 +3273,7 @@
       '<header class="i2-fs-cover"><div class="i2-fs-pic">' + fx + '<div class="i2-fs-ph">' + (c.ritratto ? photo(c.ritratto, "inc-ph-portrait", c.nome) : '<span class="inc-mono">' + esc(c.nome.charAt(0)) + "</span>") + "</div></div>" +
       '<div class="i2-fs-id"><div class="i2-fs-k"><span>Ministero della Magia · Ufficio Registrazione della Popolazione Magica</span><span>Fascicolo N° ' + no + '</span></div><i class="i2-fs-stamp">' + esc(lab) + "</i>" +
       (c.alias ? '<small class="i2-fs-alias">detto “' + esc(c.alias) + "”</small>" : "") + "<h2>" + esc(c.nome) + (c.status === "cimitero" ? " †" : "") + "</h2>" +
-      '<div class="i2-fs-tags">' + (H ? '<span class="i2-ribbon" style="--h:' + (HV[hk] || "var(--gold)") + '">' + H.n + "</span>" : "") + (dk ? '<span class="i2-fs-chip"><i></i>' + esc(dk.n) + "</span>" : "") + (c.archetipo ? '<span class="i2-fs-chip a">' + esc(c.archetipo) + "</span>" : "") + "</div>" +
+      '<div class="i2-fs-tags">' + (H ? '<span class="i2-ribbon" style="--h:' + (HV[hk] || "var(--gold)") + '">' + H.n + "</span>" : "") + (dk ? '<span class="i2-fs-chip"><i></i>' + esc(dk.n) + "</span>" : "") + (SYS && SYS.archOf && SYS.archOf(c) ? '<span class="i2-fs-chip is-arch">' + esc(SYS.archOf(c).n) + "</span>" : "") + (c.archetipo ? '<span class="i2-fs-chip a">' + esc(c.archetipo) + "</span>" : "") + "</div>" +
       '<p class="i2-fs-role">' + esc(subOf(c)) + "</p>" + (c.citazione ? "<blockquote>«" + esc(c.citazione.replace(/^["“«]|["”»]$/g, "")) + "»</blockquote>" : "") +
       '<dl class="i2-fs-facts">' + facts.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl></div></header>" +
       (parts.length > 1 ? '<nav class="i2-fs-tabs" aria-label="Nel fascicolo">' + parts.map(function (x, n) { return '<a href="#ds-' + x.id + '"' + (n ? "" : ' class="on"') + "><i>" + roman(n + 1) + "</i>" + x.t + "</a>"; }).join("") + "</nav>" : "") +
@@ -5051,7 +5192,39 @@
     ["Orologi", "Le cose che richiedono tempo (un piano, una ricerca, un pericolo che si avvicina) si segnano con un orologio di 4, 6 o 8 spicchi. Ogni passo avanti riempie uno spicchio; quando è pieno, succede.", []],
     ["Avanzare", "Segni esperienza quando tiri in posizione disperata, quando usi la tua disciplina come dice il suo segno e quando la tua storia (legami, casa, segreti) cambia la scena. Con sei punti, sali di un punto in un’azione o prendi una nuova dote della disciplina.", []]
   ];
-  window.PZ_SYS = { ATTR: ATTR, DISC: DISC, DK: DK, discOf: discOf, RULES: RULES, fold: fold };
+  /* gli otto archetipi: chi è il personaggio, e la Bilancia tra due principi che tirano in direzioni opposte */
+  var ARCH = [
+    { k: "ribelle", n: "Il Ribelle", motto: "Le regole le scrive chi vince.", d: "Non sopporta i recinti, quelli della scuola, della famiglia o del Ministero. Rompe qualcosa ogni volta che qualcuno gli dice di no.", bil: ["Libertà", "Appartenenza"], q: ["Quale regola hai già infranto, e chi ne ha pagato il prezzo?", "C’è un posto a cui vorresti appartenere davvero?"], xp: "quando sfidi un’autorità per qualcosa in cui credi" },
+    { k: "custode", n: "Il Custode", motto: "Nessuno si fa male finché ci sono io.", d: "Si mette in mezzo. Protegge un amico, un fratello, una casa intera, e a volte non lascia respirare chi protegge.", bil: ["Protezione", "Fiducia"], q: ["Chi non sei riuscito a proteggere?", "Di chi ti fidi abbastanza da lasciarlo sbagliare?"], xp: "quando ti esponi al pericolo al posto di qualcun altro" },
+    { k: "erede", n: "L’Erede", motto: "Porto un nome. Decido io cosa farne.", d: "Ha alle spalle una famiglia, una casata o un’eredità che pesa. Può onorarla, tradirla o riscriverla.", bil: ["Tradizione", "Cambiamento"], q: ["Che cosa si aspetta da te la tua famiglia?", "Quale parte del tuo nome vorresti cancellare?"], xp: "quando il tuo nome ti apre una porta o te ne chiude una" },
+    { k: "prodigio", n: "Il Prodigio", motto: "Sono bravo. È questo il problema.", d: "Ha un talento che gli altri invidiano. Lo coltiva come un’ossessione, e intanto le persone intorno si allontanano.", bil: ["Eccellenza", "Legami"], q: ["Chi hai superato senza nemmeno accorgertene?", "Che cosa faresti se un giorno non fossi più il migliore?"], xp: "quando il tuo talento risolve la scena, o la complica" },
+    { k: "cercatore", n: "Il Cercatore", motto: "Ogni porta chiusa è una domanda.", d: "Vuole sapere: un segreto di famiglia, una stanza proibita, la verità su quella notte di Halloween. Non sempre è prudente.", bil: ["Verità", "Prudenza"], q: ["Che cosa stai cercando, e da quanto tempo?", "Quale verità hai paura di trovare?"], xp: "quando scopri qualcosa che qualcuno voleva tenere nascosto" },
+    { k: "sopravvissuto", n: "Il Sopravvissuto", motto: "Ho già perso tutto una volta.", d: "La guerra gli ha portato via qualcosa o qualcuno. Si è rimesso in piedi, ma tiene sempre un occhio sull’uscita.", bil: ["Diffidenza", "Speranza"], q: ["Che cosa hai perso nella guerra?", "Per chi saresti disposto a fidarti di nuovo?"], xp: "quando il passato torna a bussare e tu rispondi" },
+    { k: "ambizioso", n: "L’Ambizioso", motto: "Il mondo magico ha un vertice. Lo voglio.", d: "Ha un obiettivo e una scala da salire: una carriera al Ministero, una cattedra, un nome sui giornali. Gli amici sono gradini o zavorra.", bil: ["Ambizione", "Lealtà"], q: ["Dove vuoi arrivare entro dieci anni?", "Chi non tradiresti nemmeno per arrivarci?"], xp: "quando fai un passo verso il tuo obiettivo a spese di qualcosa" },
+    { k: "sognatore", n: "Il Sognatore", motto: "Esiste un modo migliore. Lo troverò.", d: "Crede che il mondo magico possa essere più giusto: per i Nati Babbani, per gli elfi, per i lupi mannari. Il mondo, di solito, non è d’accordo.", bil: ["Ideali", "Realtà"], q: ["Quale ingiustizia non riesci a ignorare?", "Che cosa hai già sacrificato per i tuoi ideali?"], xp: "quando difendi un ideale davanti a chi può fartela pagare" }
+  ];
+  var AK = {}; ARCH.forEach(function (a) { AK[a.k] = a; });
+  function archOf(p) {
+    if (!p) return null;
+    var f = fold(p.archetipo || "").replace(/^(il|lo|la|l’|l')\s*/, "");
+    if (!f) return null;
+    for (var i = 0; i < ARCH.length; i++) if (f.indexOf(ARCH[i].k.slice(0, 6)) >= 0) return ARCH[i];
+    return null;
+  }
+  /* la Bilancia: un numero da -3 a +3, oppure «+2 Libertà» / «Appartenenza 1» */
+  function balOf(p, a) {
+    a = a || archOf(p);
+    var raw = String((p && p.bilancia) || "").trim(), n = 0;
+    if (!a) return null;
+    var m = raw.match(/([+\-−]?)\s*(\d)/), v = m ? parseInt(m[2], 10) * (m[1] === "-" || m[1] === "−" ? -1 : 1) : 0;
+    if (isNaN(v)) v = 0;
+    var f = fold(raw);
+    if (f.indexOf(fold(a.bil[1])) >= 0 && v > 0) v = -v;
+    n = Math.max(-3, Math.min(3, v));
+    return { a: a, v: n };
+  }
+  RULES.push(["La Bilancia", "Ogni personaggio ha un archetipo, e ogni archetipo ha due principi che tirano in direzioni opposte. La Bilancia va da 3 a 3, tra un principio e l’altro. Quando agisci seguendo un principio puoi invocarlo: tiri un dado in più, e la Bilancia si sposta di un passo verso di lui. Arrivato in fondo, quel principio prende il sopravvento per una scena: lo staff o chi gioca con te ti dice come.", [["Invocare", "+1 dado, la Bilancia si sposta di 1"], ["In equilibrio", "a 0: una volta per giocata, togli 1 stress"], ["In fondo", "a 3: una scena in cui il principio decide per te, poi torna a 2"]]]);
+  window.PZ_SYS = { ATTR: ATTR, DISC: DISC, DK: DK, discOf: discOf, ARCH: ARCH, AK: AK, archOf: archOf, balOf: balOf, RULES: RULES, fold: fold };
 })();
 /* ---------- Incantatio · l'animazione di ogni disciplina, dietro il ritratto ---------- */
 (function () {
