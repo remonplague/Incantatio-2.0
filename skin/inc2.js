@@ -4795,7 +4795,7 @@
       .filter(function (x) { return x[1] && !/^da indicare$/i.test(x[1]); });
     if (c.status === "cimitero" && (c.morte || c.stato)) facts.unshift(["Morte", c.morte || c.stato]);
     var sec = c.secs || {}, parts = [];
-    function part(id, title, kicker, body, wide) { parts.push({ id: id, t: title, h: '<section class="i2-fs-s' + (wide ? " wide" : "") + '" id="ds-' + id + '"><header class="i2-fs-sh"><span class="n">' + roman(parts.length + 1) + "</span><div><small>" + kicker + "</small><h3>" + title + "</h3></div></header>" + body + "</section>" }); }
+    function part(id, title, kicker, body, wide) { parts.push({ id: id, t: title, h: '<section class="i2-fs-s' + (wide ? " wide" : "") + '" id="ds-' + id + '"><header class="i2-fs-sh"><span class="n">✦</span><div><small>' + kicker + "</small><h3>" + title + "</h3></div></header>" + body + "</section>" }); }
     /* I · la disciplina (Forged in the Dark) */
     var acts = SYS ? [].concat.apply([], SYS.ATTR.map(function (a) { return a.act; })) : [];
     var hasAct = acts.some(function (a) { return c[a[0]] != null && String(c[a[0]]).trim() !== ""; });
