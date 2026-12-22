@@ -1970,7 +1970,8 @@ html.inc-skin .i2-sys-acts { display: grid; grid-template-columns: repeat(3, min
 html.inc-skin .i2-sys-at { border: 1px solid var(--hair2); }
 html.inc-skin .i2-sys-at header { padding: 14px 16px; background-color: var(--plate); color: var(--plateFg); }
 html.inc-nox .i2-sys-at header { background-image: var(--paper); background-size: 384px; background-blend-mode: multiply; }
-html.inc-skin .i2-sys-at header b { display: block; font: 700 20px/1 var(--f-display); text-transform: uppercase; }
+html.inc-skin .i2-sys-at header b { display: block; color: var(--plateFg) !important; font: 700 20px/1 var(--f-display); text-transform: uppercase; }
+html.inc-skin .i2-sys-rules > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 html.inc-skin .i2-sys-at header small { display: block; margin-top: 5px; color: var(--plateFg2); font: italic 400 15px/1.3 var(--f-it); }
 html.inc-skin .i2-sys-at > div { padding: 10px 16px; border-top: 1px solid var(--hair); }
 html.inc-skin .i2-sys-at > div b { color: var(--ink); font: 400 12px/1 var(--f-label); letter-spacing: .2em; text-transform: uppercase; }
@@ -2171,3 +2172,18 @@ html.inc-skin .i2-fd-chips small { margin-right: 8px; color: var(--ink3); font: 
   html.inc-skin .i2-fd-disc { grid-template-columns: 1fr; }
   html.inc-skin .i2-fs-stamp { position: static; display: inline-block; margin-top: 10px; }
 }
+
+/* ---- modulo di scrittura completo (nuova discussione, modifica, risposta) ---- */
+html.inc-skin .i2-full form > ul > li > h3.sunbar { margin: 0 !important; padding: 22px 24px 10px !important; border: 0 !important; background: none !important; color: var(--ink3) !important; font: 400 12px/1 var(--f-label) !important; letter-spacing: .26em !important; text-align: left !important; text-transform: uppercase !important; }
+html.inc-skin .i2-full form > ul > li > ul.list { margin: 0 !important; padding: 0 24px 8px !important; border: 0 !important; background: none !important; }
+html.inc-skin .i2-full form > ul > li > ul.list > li:not(.top-addons):not(.bottom-addons) { display: grid !important; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 18px; padding: 10px 0 !important; border: 0 !important; border-top: 1px solid var(--hair) !important; background: none !important; }
+html.inc-skin .i2-full form > ul > li > ul.list > li > div.Sub { width: auto !important; margin: 0 !important; padding: 0 !important; float: none !important; border: 0 !important; background: none !important; text-align: left !important; }
+html.inc-skin .i2-full form > ul > li > ul.list > li > div.Sub b, html.inc-skin .i2-full form > ul > li > ul.list > li > div.Sub label { color: var(--ink) !important; font: 400 13px/1.2 var(--f-label) !important; letter-spacing: .2em !important; text-transform: uppercase !important; }
+html.inc-skin .i2-full form > ul > li > ul.list > li > div:not(.Sub) { width: auto !important; margin: 0 !important; padding: 0 !important; float: none !important; border: 0 !important; background: none !important; text-align: left !important; }
+html.inc-skin .i2-full form > ul > li > ul.list input[type="text"] { box-sizing: border-box; width: 100% !important; max-width: none !important; height: 46px; padding: 0 14px !important; border: 1px solid var(--hair2) !important; border-radius: 0 !important; background: rgba(255, 255, 255, .28) !important; color: var(--ink) !important; font: 400 18px/1 var(--f-body) !important; outline: 0; transition: border-color .2s ease, background .2s ease; }
+html.inc-nox .i2-full form > ul > li > ul.list input[type="text"] { background: rgba(0, 0, 0, .25) !important; }
+html.inc-skin .i2-full form > ul > li > ul.list input[type="text"]:focus { border-color: var(--ink) !important; }
+html.inc-skin .i2-full form > ul > li > ul.list a { color: var(--ink2) !important; font: italic 400 16px/1.3 var(--f-it) !important; text-decoration: none !important; }
+html.inc-skin .i2-full form > ul > li > ul.list a img { display: none !important; }
+html.inc-skin .i2-full form > ul > li > ul.list a + a { margin-left: 18px; }
+@media (max-width: 720px) { html.inc-skin .i2-full form > ul > li > ul.list > li:not(.top-addons):not(.bottom-addons) { grid-template-columns: 1fr; gap: 8px; } }
