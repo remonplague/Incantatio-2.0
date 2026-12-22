@@ -422,3 +422,73 @@ window.INC_DATA = window.INC_DATA || {};
     ]
   };
 })();
+
+/* ---- Incantatio 2.0: magia elementale, luce e ombra ----
+   Ogni incantesimo puo' avere un elemento (el): Fuoco, Acqua, Aria, Terra, Fulmine, Ghiaccio, Luce, Ombra.
+   Gli incantesimi nuovi stanno in due scuole: "Magia elementale" e "Luce e ombra". */
+(function () {
+  var D = window.INC_DATA, L = D.incantesimi && D.incantesimi.items;
+  if (!L) return;
+  var A = "1 azione", IS = "Istantanea", SC = "Una scena";
+  function E(n, it, lv, el, sc, r, du, c, ds) { return { n: n, it: it, lv: lv, sc: sc, el: el, ct: A, r: r, du: du, c: c, ds: ds, tg: "" }; }
+  var EL = "Magia elementale", LO = "Luce e ombra";
+  var TAG = {
+    "Incendio": "Fuoco", "Ignis Laqueis": "Fuoco", "Ignis Furore": "Fuoco", "Ardemonio": "Fuoco", "Incendio Glacia": "Fuoco", "Flagrate": "Fuoco", "Pereo": "Fuoco",
+    "Aguamenti": "Acqua", "Ebublio": "Acqua",
+    "Ventus": "Aria", "Fumos": "Aria", "Nebulus": "Aria",
+    "Defodio": "Terra", "Duro": "Terra", "Deprimo": "Terra",
+    "Glacius": "Ghiaccio",
+    "Lumos / Nox": "Luce", "Lumos Maxima": "Luce", "Expecto Patronum": "Luce", "Periculum / Verdimillious": "Luce",
+    "Obscuro": "Ombra"
+  };
+  L.forEach(function (x) { if (TAG[x.n] && !x.el) x.el = TAG[x.n]; });
+  [
+    /* Fuoco */
+    E("Ignis Scintilla", "Incanto Scintilla", 1, "Fuoco", EL, "9 m", IS, "", "Una scintilla salta dalla punta della bacchetta e accende una candela, una miccia, un camino spento. Niente di più grande di una torcia."),
+    E("Calefacio", "Incanto Riscaldante", 1, "Fuoco", EL, "Contatto", "1 ora", "", "Scalda un oggetto, una tazza, un mantello fradicio o una stanza piccola. Chi è intirizzito smette di tremare."),
+    E("Flammae Murus", "Muro di Fiamme", 4, "Fuoco", EL, "18 m", "1 minuto", "c", "Una cortina di fuoco alta quanto un uomo si alza tra te e chi ti insegue. Chi la attraversa si brucia; dura finché la tieni in piedi."),
+    E("Ignis Serpens", "Serpe di Fuoco", 7, "Fuoco", EL, "18 m", "1 minuto", "c", "Una serpe di fiamma esce dalla bacchetta e segue i tuoi gesti. È difficile da tenere a bada: se ti distrai, morde quello che trova."),
+    /* Acqua */
+    E("Siccatio", "Incanto Asciugante", 1, "Acqua", EL, "9 m", IS, "", "Asciuga in un attimo vestiti, pergamene bagnate, un pavimento allagato. Quello che era fradicio torna com'era."),
+    E("Undula", "Incanto dell'Onda", 2, "Acqua", EL, "9 m", IS, "", "Un'onda d'acqua spinge indietro chi ti sta davanti o spegne un piccolo incendio, e lascia il pavimento scivoloso."),
+    E("Aqua Eructo", "Getto d'Acqua", 4, "Acqua", EL, "18 m", IS, "", "Un getto forte come una manichetta: spegne le fiamme, sbilancia, ricaccia indietro una creatura."),
+    E("Vortex Aquae", "Gorgo", 7, "Acqua", EL, "36 m", "1 minuto", "c", "L'acqua di un lago, di una fontana o di una vasca comincia a girare su sé stessa e trascina sul fondo quello che ci cade dentro."),
+    /* Aria */
+    E("Aura Levis", "Incanto della Brezza", 1, "Aria", EL, "18 m", "10 minuti", "", "Un soffio di vento porta via il fumo, un odore, le pagine di un libro; basta a spingere una barca a remi."),
+    E("Testabolla", "Incanto Testabolla", 4, "Aria", EL, "Contatto", "1 ora", "", "Una bolla d'aria avvolge la testa: si respira sott'acqua, nel fumo o tra i gas velenosi finché dura."),
+    E("Turbo", "Incanto del Turbine", 5, "Aria", EL, "18 m", "1 minuto", "c", "Un turbine di vento solleva polvere, fogli e persone leggere, e nasconde chi ci sta dietro."),
+    /* Terra */
+    E("Arenaria", "Incanto Sabbioso", 1, "Terra", EL, "Contatto", IS, "", "Una superficie di pietra o di mattoni si sbriciola in sabbia per un palmo di profondità."),
+    E("Radix Vinculum", "Incanto delle Radici", 3, "Terra", EL, "18 m", "1 minuto", "", "Radici e rampicanti escono dal terreno e legano le caviglie di chi ti sta davanti."),
+    E("Lapis Murus", "Muro di Pietra", 5, "Terra", EL, "18 m", SC, "", "Il terreno si alza in un muro di pietra grezza: chiude una porta, un corridoio, copre una ritirata."),
+    E("Terrae Motus", "Incanto Sismico", 7, "Terra", EL, "36 m", IS, "", "La terra trema per qualche istante: crollano scaffali, si aprono crepe, cade chi non si tiene."),
+    /* Fulmine */
+    E("Scintillans", "Incanto Crepitante", 1, "Fulmine", EL, "Contatto", "1 minuto", "", "Una scarica di elettricità statica fa saltare la presa a chi tocca la tua mano o la tua bacchetta."),
+    E("Fulgur", "Incanto Folgorante", 4, "Fulmine", EL, "36 m", IS, "", "Un fulmine sottile parte dalla bacchetta e colpisce un bersaglio: stordisce, brucia, manda in tilt gli oggetti babbani."),
+    E("Tonitrus", "Incanto del Tuono", 7, "Fulmine", EL, "18 m", IS, "", "Un tuono scoppia dove punti la bacchetta: l'onda d'urto butta a terra chi è vicino e rompe vetri e timpani."),
+    /* Ghiaccio */
+    E("Frigus", "Incanto Gelido", 1, "Ghiaccio", EL, "9 m", "1 ora", "", "Raffredda un oggetto o una bevanda, ghiaccia una pozzanghera, conserva un ingrediente delicato."),
+    E("Glacies Murus", "Muro di Ghiaccio", 4, "Ghiaccio", EL, "18 m", SC, "", "Una lastra di ghiaccio spesso chiude un passaggio o ferma un colpo. Si scioglie da sola, con calma."),
+    E("Hiems Aeterna", "Inverno", 7, "Ghiaccio", EL, "36 m", "1 minuto", "c", "Il freddo invade un luogo: l'acqua gela, il respiro si vede, chi non è coperto perde le forze."),
+    /* Luce */
+    E("Fulgeo", "Incanto Abbagliante", 1, "Luce", LO, "9 m", IS, "", "Un lampo di luce bianca acceca per un istante chi guarda la bacchetta. Utile per scappare, inutile al buio pesto."),
+    E("Lumos Solem", "Incanto della Luce del Sole", 4, "Luce", LO, "18 m", "1 minuto", "c", "Un raggio caldo come il sole di mezzogiorno: fa ritrarre il Tranello del Diavolo e le creature che odiano la luce."),
+    E("Lux Custos", "Lanterna Guardiana", 4, "Luce", LO, "Contatto", "8 ore", "", "Una sfera di luce resta sospesa dove la lasci e si accende quando qualcuno entra nella stanza, anche se è invisibile."),
+    E("Lux Aeterna", "Luce Perpetua", 7, "Luce", LO, "Personale", "8 ore", "", "Una luce che non si spegne per una notte intera e tiene lontani Inferi e paure. Lanciarla costa 1 stress."),
+    /* Ombra */
+    E("Umbra", "Incanto d'Ombra", 1, "Ombra", LO, "Personale", "10 minuti", "", "Le ombre intorno a te si fanno più fitte: chi passa non ti nota, se resti fermo e zitto."),
+    E("Tenebris", "Nube di Tenebra", 4, "Ombra", LO, "18 m", "1 minuto", "c", "Una nube di buio fitto riempie una stanza: nessuna luce la attraversa, nemmeno un Lumos."),
+    E("Umbra Gressus", "Passo d'Ombra", 4, "Ombra", LO, "Personale", "1 minuto", "", "Ti muovi da un'ombra all'altra senza rumore e senza riflesso, per il tempo di un corridoio."),
+    E("Umbrae Vincula", "Catene d'Ombra", 7, "Ombra", LO, "18 m", "1 minuto", "c", "Le ombre di una stanza diventano corde fredde che bloccano chi ci sta sopra. Lanciarle costa 1 stress e lascia addosso un gelo che non passa subito.")
+  ].forEach(function (x) { if (!L.some(function (y) { return y.n === x.n; })) L.push(x); });
+  D.ELEMENTI = [
+    ["Fuoco", "#c4562f", "Scalda, accende, divora. Il più facile da evocare, il più difficile da fermare."],
+    ["Acqua", "#3a7aa6", "Spegne, spinge, trascina. Paziente, ma non perdona chi la sottovaluta."],
+    ["Aria", "#8fa7aa", "Porta via fumo, voci, persone leggere. La magia di chi non sta mai fermo."],
+    ["Terra", "#86643f", "Muri, radici, crepe. Lenta, solida, e sempre sotto i piedi di qualcuno."],
+    ["Fulmine", "#c9a227", "Rapido e rumoroso. Gli oggetti babbani lo odiano."],
+    ["Ghiaccio", "#7fb3c6", "Ferma, conserva, rallenta. Il freddo che fa tacere tutto."],
+    ["Luce", "#d8b25a", "Rivela, protegge, scaccia. Il Patronus è la sua forma più alta."],
+    ["Ombra", "#5b4d73", "Nasconde e trattiene. Non è magia oscura, ma le somiglia: costa sempre qualcosa."]
+  ];
+})();
