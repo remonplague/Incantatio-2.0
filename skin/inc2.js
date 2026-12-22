@@ -2158,7 +2158,7 @@
       '<div class="i2-fs-baule"><p class="purse">' + ico("coin", 20) + "<b>" + esc(c.borsellino || c.galeoni || "—") + "</b><small>nel borsellino · si aggiorna dalla Gringott</small></p>" +
       (c.inventario ? '<ul class="inv">' + String(c.inventario).split(/\s*[,;]\s*/).filter(Boolean).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
       (sec.inventario ? '<div class="i2-fs-prose">' + para(sec.inventario) + "</div>" : "") +
-      '<p class="note">Si compra giocando: <a href="' + compHref("mercato") + '">il Mercato</a> elenca botteghe e prezzi.</p></div>');
+      '<p class="i2-fs-note">Si compra giocando: <a href="' + compHref("mercato") + '">il Mercato</a> elenca botteghe e prezzi.</p></div>');
     if (c.mood && c.mood.length) part("mood", "Moodboard", "Ritagli e fotografie", '<div class="i2-fs-mood">' + c.mood.slice(0, 9).map(function (u) { return photo(u, "inc-mood-ph", ""); }).join("") + "</div>", true);
     var no = String(t).slice(-5), lab = I.d.statusLabel(c.status) || "Approvata";
     var fx = dk && window.PZ_FX ? PZ_FX(dk.k) : "";

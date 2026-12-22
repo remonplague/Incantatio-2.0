@@ -1666,6 +1666,7 @@ html.inc-skin .i2-chat ::-webkit-scrollbar { width: 9px; }
 html.inc-skin #pzcL::-webkit-scrollbar { width: 9px; }
 html.inc-skin .menuwrap ::-webkit-scrollbar-track { background: #f1e7cf; box-shadow: none; }
 html.inc-skin .menuwrap ::-webkit-scrollbar-thumb { border-color: #f1e7cf; }
+html.inc-skin .menuwrap > ul > li.i2-open > ul > li.i2out { margin-top: 6px !important; padding-top: 6px !important; border-top: 1px solid rgba(21, 18, 15, .12) !important; }
 @keyframes i2menupop { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes i2errowl { to { transform: translate(calc(100vw + 220px), -60px); } }
 @media (max-width: 880px) {
@@ -2076,7 +2077,7 @@ html.inc-skin .i2-fs-tags .i2-ribbon { margin: 0; }
 html.inc-skin .i2-fs-chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border: 1px solid color-mix(in srgb, var(--plateFg) 30%, transparent); border-radius: 999px; color: var(--plateFg); font: 400 10.5px/1.3 var(--f-label); letter-spacing: .18em; text-transform: uppercase; }
 html.inc-skin .i2-fs-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--dc); box-shadow: 0 0 8px 1px var(--dc); }
 html.inc-skin .i2-fs-role { margin: 12px 0 0 !important; color: var(--plateFg2); font: italic 400 19px/1.35 var(--f-it); }
-html.inc-skin .i2-fs-id blockquote { margin: 20px 0 0 !important; padding: 0 0 0 16px !important; border: 0 !important; border-left: 2px solid var(--dc) !important; background: none !important; color: var(--plateFg); font: italic 400 21px/1.4 var(--f-it); }
+html.inc-skin .i2-fs-id blockquote { margin: 20px 0 0 !important; padding: 0 0 0 16px !important; border: 0 !important; border-left: 2px solid var(--dc) !important; background: none !important; color: var(--plateFg) !important; font: italic 400 21px/1.4 var(--f-it) !important; opacity: 1 !important; }
 html.inc-skin .i2-fs-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 22px; margin: 24px 0 0 !important; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--plateFg) 22%, transparent); }
 html.inc-skin .i2-fs-facts div { padding: 10px 0 9px; border-bottom: 1px dotted color-mix(in srgb, var(--plateFg) 22%, transparent); }
 html.inc-skin .i2-fs-facts dt { color: var(--plateFg2) !important; font: 400 10.5px/1.2 var(--f-label) !important; letter-spacing: .18em; text-transform: uppercase; }
@@ -2109,7 +2110,7 @@ html.inc-skin .i2-fs-truths { display: grid; grid-template-columns: repeat(3, mi
 html.inc-skin .i2-fs-truths > div { display: grid; justify-items: center; gap: 6px; padding: 18px 14px; border: 1px solid var(--hair2); background: var(--soft); text-align: center; }
 html.inc-skin .i2-fs-truths .inc-ico { width: 24px; height: 24px; color: var(--ink2); }
 html.inc-skin .i2-fs-truths small { color: var(--ink3); font: 400 10.5px/1 var(--f-label); letter-spacing: .2em; text-transform: uppercase; }
-html.inc-skin .i2-fs-truths b { color: var(--ink); font: 700 19px/1.15 var(--f-display); }
+html.inc-skin .i2-fs-truths b { color: var(--ink); font: italic 400 20px/1.3 var(--f-it); }
 html.inc-skin .i2-fs-truths em { color: var(--ink2); font: italic 400 15px/1.3 var(--f-it); }
 html.inc-skin .i2-fs-wand { margin-top: 14px; padding: 16px 18px; border: 1px solid var(--hair2); }
 html.inc-skin .i2-fs-wand > small { color: var(--ink3); font: 400 10.5px/1 var(--f-label); letter-spacing: .2em; text-transform: uppercase; }
@@ -2121,8 +2122,8 @@ html.inc-skin .i2-fs-baule .purse b { color: var(--ink); font: 700 22px/1 var(--
 html.inc-skin .i2-fs-baule .purse small { color: var(--ink3); font: italic 400 14px/1.2 var(--f-it); }
 html.inc-skin .i2-fs-baule .inv { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 html.inc-skin .i2-fs-baule .inv li { padding: 4px 11px; border: 1px solid var(--hair2); border-radius: 999px; color: var(--ink); font: 400 15px/1.3 var(--f-body); }
-html.inc-skin .i2-fs-baule .note { margin: 0; color: var(--ink3); font: italic 400 15px/1.4 var(--f-it); }
-html.inc-skin .i2-fs-baule .note a { color: var(--ink) !important; border-bottom: 1px solid var(--hair2); }
+html.inc-skin .i2-fs-baule .i2-fs-note { position: static; margin: 0; color: var(--ink3); font: italic 400 15px/1.4 var(--f-it); }
+html.inc-skin .i2-fs-baule .i2-fs-note a { color: var(--ink) !important; border-bottom: 1px solid var(--hair2); }
 html.inc-skin .i2-fs-mood { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 html.inc-skin .i2-fs-mood .inc-photo, html.inc-skin .i2-fs-mood img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 /* la disciplina nel fascicolo */
