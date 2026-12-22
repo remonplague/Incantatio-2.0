@@ -353,7 +353,7 @@
       var sec = d.createElement("section");
       sec.id = "i2trophy";
       sec.className = "i2-trophy";
-      sec.innerHTML = '<div class="i2-cup" id="i2cup"><h3>Coppa delle Case</h3><p>Ogni giocata conclusa vale punti per la casa. Tocca una clessidra.</p><div class="glasses">' + ["co", "ta", "gr", "se"].map(function (k) { return hourglass(k, P[k] || 0, mx); }).join("") + '</div><p class="note" id="i2cupnote"></p></div><div class="i2-awards" id="i2awards"></div>';
+      sec.innerHTML = '<div class="i2-cup" id="i2cup"><h3>Coppa delle Case</h3><p>Ogni giocata conclusa vale punti per la casa. Tocca una clessidra.</p><div class="glasses">' + ["co", "ta", "gr", "se"].map(function (k) { return hourglass(k, P[k] || 0, mx); }).join("") + '</div><p class="i2-cnote" id="i2cupnote"></p></div><div class="i2-awards" id="i2awards"></div>';
       if (stats) stats.parentNode.insertBefore(sec, stats); else c.appendChild(sec);
       qa(".i2-hg", sec).forEach(function (g) { g.addEventListener("click", function () { q("#i2cupnote").textContent = (I.COPPA_NOTE && I.COPPA_NOTE[g.style.getPropertyValue("--hc").replace(/var\(--|\)/g, "")]) || "La clessidra aspetta le prime giocate concluse."; }); });
       var io = new IntersectionObserver(function (es) {
@@ -1121,7 +1121,7 @@
     return m ? m[1] : "";
   }
   function snap(doc) {
-    var out = { s: {}, owl: 0, last: "", me: meOf(doc) };
+    var out = { s: {}, owl: 0, last: "", me: meOf(doc), nick: txt(q(".menuwrap > ul > li:first-child .nick", doc)) };
     qa("ul.big_list > li[id^=\"f\"]", doc).forEach(function (li) {
       var f = li.id.slice(1), zz = q(".zz", li); if (!zz) return;
       var w = q(".where a", zz), who = q(".who a", zz);
@@ -1150,9 +1150,9 @@
 
   function announce(ev, me) {
     var href = "/?t=" + ev.t + "&view=getlastpost";
-    var where = "«" + esc(ev.ti) + "»" + (ev.sec ? ' <small>' + esc(ev.sec) + "</small>" : "");
+    var where = "«" + esc(ev.ti) + "»", sec = ev.sec ? "<small>" + esc(ev.sec) + "</small>" : "";
     if (!isGame(ev.f) || !I.turnOf) {
-      gufo({ k: "post", name: ev.who, html: "<b>" + esc(ev.who) + "</b> ha appena scritto in " + where, href: href, act: "Leggi" });
+      gufo({ k: "post", name: ev.who, html: "<b>" + esc(ev.who) + "</b> ha appena scritto in " + where + sec, href: href, act: "Leggi" });
       return Promise.resolve();
     }
     return Promise.all([I.turnOf(ev.t, ev.k), myKeys(me)]).then(function (r) {
@@ -1160,12 +1160,12 @@
       var name = tr && tr.names ? tr.names[tr.last] || ev.who : ev.who, face = tr && tr.pics ? tr.pics[tr.last] || "" : "";
       if (tr && tr.next && keys[tr.next]) {
         var mine = tr.names[tr.next] || "";
-        gufo({ k: "turn", pic: face, name: name, html: "<b>" + esc(name) + "</b> ha risposto in " + where + (mine ? ". Ora la scena aspetta <b>" + esc(mine) + "</b>." : "."), href: href, act: "Scrivi il tuo turno" });
+        gufo({ k: "turn", pic: face, name: name, html: "<b>" + esc(name) + "</b> ha risposto in " + where + (mine ? ": ora la scena aspetta <b>" + esc(mine) + "</b>." : ".") + sec, href: href, act: "Scrivi il tuo turno" });
       } else {
-        gufo({ k: "post", pic: face, name: name, html: "<b>" + esc(name) + "</b> ha appena scritto in " + where, href: href, act: "Leggi" });
+        gufo({ k: "post", pic: face, name: name, html: "<b>" + esc(name) + "</b> ha appena scritto in " + where + sec, href: href, act: "Leggi" });
       }
     }).catch(function () {
-      gufo({ k: "post", name: ev.who, html: "<b>" + esc(ev.who) + "</b> ha appena scritto in " + where, href: href, act: "Leggi" });
+      gufo({ k: "post", name: ev.who, html: "<b>" + esc(ev.who) + "</b> ha appena scritto in " + where + sec, href: href, act: "Leggi" });
     });
   }
 
@@ -1192,7 +1192,7 @@
         gufo({ k: "owl", html: n === 1 ? "Un gufo ti aspetta alla finestra: hai <b>una lettera</b> da leggere." : "Alla finestra ci sono <b>" + n + " gufi</b> con lettere per te.", href: "https://msg.forumfree.it/?act=Msg&CODE=01&c=1089982", act: "Apri la Gufiera" });
       }, 300);
     }
-    if (prev.last && cur.last && cur.last !== prev.last) {
+    if (prev.last && cur.last && cur.last !== prev.last && cur.last !== cur.nick) {
       setTimeout(function () { gufo({ k: "new", name: cur.last, html: "<b>" + esc(cur.last) + "</b> ha appena varcato il portone. Benvenuto al castello!", href: "/?act=Members", act: "L’albo degli iscritti" }); }, 900);
     }
   }
@@ -1224,6 +1224,148 @@
     d.addEventListener("visibilitychange", function () { if (!d.hidden) tick(false); });
   }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", start); else start();
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · IL MIO ACCOUNT
+   L'icona dell'utente nella barra apre una finestra (come su Avatar
+   Legends) con tutte le voci del menu personale di ForumFree, divise
+   per gruppi e con un'icona ciascuna. La barra la chiama con
+   INC.i2acct(sottomenu, link del profilo). Non blocca lo scroll.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function txt(e) { return e ? String(e.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+  function pic(u, w) { u = u || ""; if (/^\d{9,}-/.test(u) && I.PH) u = I.PH(u, w || 120); return u; }
+
+  var P = {
+    user: "M12 12.5a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0",
+    bell: "M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0",
+    quill: "M20 3c-7 1-11.5 6.5-13.5 14L5 21l3-3.5c5.5-1 9.5-4.5 11.5-10-2.2 0-4 .8-5.4 2 1.3-2.6 3.2-4.6 5.9-6.5zM4 21h7",
+    frame: "M5 3h14v18H5zM9 17c0-2 1.3-3 3-3s3 1 3 3M12 12a2 2 0 1 0 0-4a2 2 0 0 0 0 4z",
+    sign: "M3 17c2.5 0 3.5-6 6-6s1.5 5 4 5 2-3 3.5-3 1.5 2 4.5 2M3 21h18",
+    image: "M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17M15.5 9.5h.01",
+    upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+    gear: "M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1",
+    owl: "M6 5l2.5 2.2A6 6 0 0 1 12 6a6 6 0 0 1 3.5 1.2L18 5v7a6 6 0 0 1-6 7 6 6 0 0 1-6-7zM9.5 12.6a1.6 1.6 0 1 0 0-3.2a1.6 1.6 0 0 0 0 3.2zM14.5 12.6a1.6 1.6 0 1 0 0-3.2a1.6 1.6 0 0 0 0 3.2zM11.2 13.6L12 15l.8-1.4",
+    key: "M8 15a4 4 0 1 1 3.5-6M11 12h10M18 12v3M21 12v2",
+    door: "M14 4H6v16h8M14 4l5 2v12l-5 2zM10.5 12h.01",
+    flame: "M12 3c3 3.5 5.5 6.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.4 1.2-4 2.5-5.5.3 1.8 1 3 2.2 3.5C11 9 11 6 12 3z",
+    star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z",
+    mark: "M7 3.5h10v17l-5-3.5-5 3.5z",
+    check: "M4 12.5l5 5L20 6.5",
+    scroll: "M6 4h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8M6 4a2 2 0 0 0-2 2v2h4M8 21a2 2 0 0 1-2-2V6M10 9h6M10 13h6M10 17h4",
+    clock: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM12 7.5V12l3 2",
+    crown: "M4 18h16M5 18l-1.5-10 5 4L12 5l3.5 7 5-4L19 18",
+    people: "M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5",
+    feed: "M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8M6 18h.01",
+    help: "M12 21a9 9 0 1 1 0-18a9 9 0 0 1 0 18zM9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-1 .8-1 1.4v.7M12 17h.01",
+    globe: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z",
+    list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+    shield: "M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z",
+    chat: "M4 5h16v11H9.5L5 20v-4H4z",
+    wand: "M4 20L15 9M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12.5 3.5v1.5M11.75 4.25h1.5"
+  };
+  function svg(k, cls) {
+    return '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (P[k] || P.wand) + '"/></svg>';
+  }
+  var RULES = [
+    [/notifiche dagli script/i, "bell"], [/modifica profilo/i, "quill"], [/modifica avatar/i, "frame"], [/modifica firma/i, "sign"],
+    [/album/i, "image"], [/upload/i, "upload"], [/impostazioni|lingua/i, "gear"], [/email|e-mail/i, "owl"], [/password/i, "key"],
+    [/^esci|logout/i, "door"], [/attive/i, "flame"], [/popolari|più lette/i, "star"], [/iscrizion|seguit|iscrivimi/i, "mark"],
+    [/centro notifiche|avvisi/i, "bell"], [/già lette|come lette/i, "check"], [/mie discussioni/i, "scroll"], [/miei messaggi/i, "quill"],
+    [/programmat/i, "clock"], [/amministra|pannello|admin/i, "crown"], [/moderazion|ban|segnala/i, "shield"], [/albo|iscritti|members/i, "people"],
+    [/rss|feed/i, "feed"], [/aiuto|help|guida/i, "help"], [/forumfree/i, "globe"], [/messenger|gufi|messaggi privati/i, "owl"], [/chat|tag/i, "chat"]
+  ];
+  function icoFor(t, h) {
+    for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(t) || RULES[i][0].test(h)) return RULES[i][1];
+    return "wand";
+  }
+  var NAMES = { "Iscrizioni": "Discussioni che segui", "FFUpload": "Carica immagini (FFUpload)", "Notifiche dagli script": "Notifiche degli script" };
+
+  function groups(sub, a) {
+    var out = [{ h: "Il tuo account", items: [{ t: "Il mio profilo", href: a ? a.getAttribute("href") : "", k: "user" }] }], cur = out[0], logout = null;
+    function add(li) {
+      var x = q(":scope > a", li);
+      if (!x) {
+        var t0 = txt(li);
+        if (t0 && !q("a", li)) { cur = { h: t0, items: [] }; out.push(cur); }
+        qa(":scope > ul > li", li).forEach(add);
+        return;
+      }
+      var t = txt(x) || x.getAttribute("title") || "", h = x.getAttribute("href") || "";
+      if (!t) return;
+      var it = { t: NAMES[t] || t, href: h, target: x.getAttribute("target") || "", k: icoFor(t, h), el: x };
+      if (li.classList.contains("i2out") || /^esci$/i.test(t)) { logout = it; return; }
+      cur.items.push(it);
+      qa(":scope > ul > li", li).forEach(add);
+    }
+    qa(":scope > li", sub).forEach(function (li) {
+      if (li.classList.contains("i2mh")) { cur = { h: txt(li), items: [] }; out.push(cur); return; }
+      add(li);
+    });
+    return { list: out.filter(function (g) { return g.items.length; }), logout: logout };
+  }
+
+  var BOX = null, LAST = null, PROXY = [];
+  function close() {
+    if (!BOX) return;
+    BOX.classList.remove("on");
+    if (LAST && LAST.focus) try { LAST.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function open(sub, a) {
+    if (!sub) return;
+    LAST = a || null;
+    var g = groups(sub, a);
+    var me = q(".menuwrap > ul > li:first-child") || d;
+    var av = q(".avatar img", me), nick = txt(q(".nick", me)) || "Il mio account";
+    var src = av ? av.getAttribute("src") || "" : "";
+    if (!BOX) {
+      BOX = d.createElement("div");
+      BOX.className = "i2-acct";
+      BOX.setAttribute("role", "dialog"); BOX.setAttribute("aria-modal", "true"); BOX.setAttribute("aria-label", "Il mio account");
+      d.body.appendChild(BOX);
+      BOX.addEventListener("click", function (e) {
+        if (e.target === BOX || e.target.closest("[data-i2ax]")) { e.preventDefault(); close(); return; }
+        var pg = e.target.closest("[data-i2pg]");
+        if (pg && I.i2dossier) { e.preventDefault(); close(); I.i2dossier(pg.getAttribute("data-i2pg")); return; }
+        var t = e.target.closest("a[data-i2proxy]");
+        if (t) { var i = +t.getAttribute("data-i2proxy"), it = PROXY[i]; if (it && it.el && (!it.href || /^#|^javascript:/i.test(it.href))) { e.preventDefault(); close(); it.el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); } }
+      });
+      d.addEventListener("keydown", function (e) { if (e.key === "Escape" && BOX && BOX.classList.contains("on")) close(); });
+    }
+    PROXY.length = 0;
+    function tile(it) {
+      var i = PROXY.push(it) - 1;
+      return '<a class="i2-at" data-i2proxy="' + i + '" href="' + esc(it.href || "#") + '"' + (it.target ? ' target="' + esc(it.target) + '" rel="noopener"' : "") + ">" +
+        '<span class="o">' + svg(it.k) + "</span><b>" + esc(it.t) + "</b></a>";
+    }
+    BOX.innerHTML = '<div class="i2-acct-c">' +
+      '<header class="i2-acct-h"><span class="av">' + (src ? '<img src="' + esc(src) + '" alt="">' : svg("user")) + "</span>" +
+      '<div class="who"><small>Incantatio · Il mio account</small><h2>' + esc(nick) + '</h2><div class="pgs" hidden></div></div>' +
+      '<button type="button" class="x" data-i2ax aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>' +
+      '<div class="i2-acct-b">' + g.list.map(function (gr) {
+        return '<section><h3>' + esc(gr.h) + '</h3><div class="g">' + gr.items.map(tile).join("") + "</div></section>";
+      }).join("") + "</div>" +
+      (g.logout ? '<footer class="i2-acct-f"><span>Il castello resta acceso anche quando te ne vai.</span>' + tile(g.logout).replace('class="i2-at"', 'class="i2-at out"') + "</footer>" : "") +
+      '<svg class="wm" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 94 88H6z"/><circle cx="50" cy="61" r="22"/><path d="M50 6v82"/></svg></div>';
+    /* i suoi personaggi, se ne ha */
+    if (I.d && I.d.mine) I.d.mine().then(function (l) {
+      var box = q(".pgs", BOX); if (!box || !l || !l.length) return;
+      box.innerHTML = "<small>I tuoi personaggi</small>" + l.slice(0, 8).map(function (c) {
+        var u = pic(c.ritratto || c.avatar || "", 90);
+        return '<button type="button" data-i2pg="' + esc(c.t) + '" title="' + esc(c.nome) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : "<b>" + esc((c.nome || "?").charAt(0)) + "</b>") + "<span>" + esc(c.nome) + "</span></button>";
+      }).join("");
+      box.hidden = false;
+    }).catch(function () {});
+    requestAnimationFrame(function () { BOX.classList.add("on"); var f = q(".i2-at", BOX); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} });
+  }
+  I.i2acct = open;
+  I.i2acctClose = close;
 })();
 
 /* =====================================================================
