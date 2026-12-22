@@ -231,7 +231,7 @@
       io.observe(q("#i2hero"));
       /* i numeri */
       if (I.d && I.d.chars) I.d.chars(function (x) { return x.status === "approvata"; }).then(function (l) { var e = q('[data-i2n="pg"]'); if (e) e.textContent = l.length; });
-      if (C.activity) C.activity().then(function (a) { var n = 0; Object.keys(a).forEach(function (k) { n += a[k].n; }); var e = q('[data-i2n="open"]'); if (e) e.textContent = n; });
+      if (C.xGameTopics) C.xGameTopics().then(function (l) { var now = Date.now(), n = (l || []).filter(function (t) { return t.status !== "closed" && now - t.last < 60 * 864e5; }).length; var e = q('[data-i2n="open"]'); if (e) e.textContent = n; }).catch(function () { var e = q('[data-i2n="open"]'); if (e) e.textContent = "0"; });
       var e3 = q('[data-i2n="sec"]'); if (e3) e3.textContent = Object.keys(I.PLACES || {}).length;
     }
 
@@ -409,6 +409,7 @@
     var CAND_OFF = '<svg class="i2-ico" viewBox="0 0 32 32"><path d="M12 28V14h8v14M9 28h14"/><path d="M16 14v-3M14 6c2 1 3 3 2 5" opacity=".5"/></svg>';
     var PIN = '<svg class="i2-ico" viewBox="0 0 32 32"><path d="M8 6h16v20l-8-5-8 5z"/></svg>';
     function topicRows() {
+      if (B.classList.contains("i2-sec")) return;
       qa(".forum ol.big_list > li, .forum ul.big_list > li").forEach(function (li) {
         if (li.getAttribute("data-i2")) return;
         li.setAttribute("data-i2", "1");
@@ -438,12 +439,366 @@
     function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
     if (BOARD) { safe(hero, "ingresso"); safe(trio, "riquadri"); safe(boardDress, "bacheca"); safe(trophies, "trofei"); }
     else if (I.camino) { /* la chat vive solo in prima pagina */ }
-    safe(bands, "testate");
+    if (window.DONI_PAGES) safe(window.DONI_PAGES, "pagine");
     safe(topicRows, "righe");
     safe(statsBox, "statistiche");
     if (BOARD) safe(rail, "pallini");
     var ol = q(".forum ol.big_list"); if (ol) new MutationObserver(function () { topicRows(); }).observe(ol, { childList: true });
     B.classList.add("doni-ready");
+  };
+})();
+
+/* ===================================================================
+   Incantatio 2.0 · «I Doni» — le pagine interne come nel prototipo v3:
+   la fascia scura in testa, la barra «Entri come», i filtri, la tabella
+   delle discussioni, la barra della discussione e i post.
+   Gira dopo il motore e dopo doni.js (window.DONI_PAGES).
+   =================================================================== */
+(function () {
+  "use strict";
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function txt(e) { return e ? String(e.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+  function sget(k) { try { return JSON.parse(sessionStorage.getItem("inc2:" + k) || "null"); } catch (e) { return null; } }
+  function sset(k, v) { try { sessionStorage.setItem("inc2:" + k, JSON.stringify(v)); } catch (e) {} }
+  function hide(e) { if (e) e.classList.add("i2-gone"); }
+  function toast(t) { if (I.i2toast) I.i2toast(t); }
+  function nameList(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " e " + a[a.length - 1]; }
+  function pic(u, w) { u = u || ""; if (/^\d{9,}-/.test(u) && I.PH) u = I.PH(u, w || 120); return u; }
+  function face(u, n, cls) {
+    u = pic(u);
+    return u ? '<img class="' + (cls || "") + '" src="' + esc(u) + '" alt="" title="' + esc(n) + '" loading="lazy" referrerpolicy="no-referrer">'
+      : '<b class="i2-ini ' + (cls || "") + '" title="' + esc(n) + '">' + esc((n || "?").charAt(0)) + "</b>";
+  }
+  function pool(list, n, fn) {
+    var out = new Array(list.length), i = 0;
+    function next() { if (i >= list.length) return Promise.resolve(); var k = i++; return Promise.resolve(fn(list[k], k)).then(function (r) { out[k] = r; }, function () { out[k] = null; }).then(next); }
+    var w = []; for (var j = 0; j < Math.min(n, list.length); j++) w.push(next());
+    return Promise.all(w).then(function () { return out; });
+  }
+
+  var ART_GAME = '<g fill="none" stroke="#f1e7cf" stroke-width="1.1" stroke-linecap="round"><path d="M40 300V210h440v90"/><path d="M60 230h400M60 250h400M60 270h400" opacity=".6"/><path d="M90 210v-80l30-50 30 50v80M370 210v-80l30-50 30 50v80" opacity=".8"/><path d="M200 210V90a60 60 0 0 1 120 0v120"/><path d="M260 30v180M200 120h120M215 70h90" opacity=".7"/></g><g fill="#f2c96b" class="i2-flm">' +
+    [[80, 60], [140, 40], [200, 20], [330, 24], [390, 46], [450, 66], [110, 110], [420, 112], [250, 6], [300, 70]].map(function (p) { return '<rect x="' + p[0] + '" y="' + p[1] + '" width="4" height="16" rx="1" opacity=".9"/><circle cx="' + (p[0] + 2) + '" cy="' + (p[1] - 4) + '" r="3" opacity=".9"/>'; }).join("") + "</g>";
+  var ART_OFF = '<g fill="none" stroke="#f1e7cf" stroke-width="1.1" stroke-linecap="round"><path d="M120 300v-90h280v90M140 210c0-60 60-100 120-100s120 40 120 100"/><path d="M220 300v-60a40 40 0 0 1 80 0v60"/><path d="M230 140c-10 20 10 30 0 50M260 130c-10 20 10 30 0 60M290 140c-10 20 10 30 0 50" opacity=".6"/></g>';
+  var ART_SHEET = '<g fill="none" stroke="#f1e7cf" stroke-width="1.1" stroke-linecap="round"><path d="M150 300V120h170l50 50v130"/><path d="M320 120v50h50"/><path d="M185 200h150M185 228h150M185 256h100" opacity=".6"/><circle cx="330" cy="262" r="22"/><path d="M320 262l7 7 13-14" opacity=".8"/></g>';
+
+  var CAND_ON = '<svg viewBox="0 0 32 32"><path d="M12 28V12h8v16M9 28h14M16 12V9"/><path class="fl" d="M16 2c-3 3-3 6 0 7 3-1 3-4 0-7z"/></svg>';
+  var CAND_OFF = '<svg viewBox="0 0 32 32"><path d="M12 28V14h8v14M9 28h14"/><path d="M16 14v-3M14 6c2 1 3 3 2 5" opacity=".5"/></svg>';
+  var PIN = '<svg viewBox="0 0 32 32"><path d="M8 6h16v20l-8-5-8 5z"/></svg>';
+
+  /* ---------- briciole: Incantatio › area › sezione madre › sezione ---------- */
+  function crumbs(f, self) {
+    var U = I.u || {}, A = I.AREAS || {}, P = I.PARENT || {}, N = I.NAMES || {};
+    var out = ['<a href="/">Incantatio</a>'], a = U.areaOf ? U.areaOf(f) : "";
+    if (a && A[a]) out.push('<a href="/#' + esc(A[a].cat || "") + '">' + esc(A[a].n) + "</a>");
+    var p = P[f];
+    if (p && N[p]) out.push('<a href="/?f=' + p + '">' + esc(N[p]) + "</a>");
+    if (self && N[f]) out.push('<a href="/?f=' + f + '">' + esc(N[f]) + "</a>");
+    return out.join("<i>›</i>");
+  }
+  /* ---------- la fascia scura ---------- */
+  function band(o) {
+    var c = q("body > .container") || q(".container");
+    if (!c || q("#i2bx")) return q("#i2bx");
+    var s = d.createElement("section");
+    s.id = "i2bx";
+    s.className = "i2-bx" + (o.cls ? " " + o.cls : "");
+    s.innerHTML = '<div class="i2-w"><nav class="i2-crumbs" aria-label="Sei qui">' + o.crumbs + "</nav><h1>" + esc(o.title) + "</h1>" +
+      '<p class="i2-lead"' + (o.lead ? "" : " hidden") + ">" + esc(o.lead || "") + '</p><div class="i2-meta">' + (o.meta || "") + "</div></div>" +
+      '<svg class="i2-art" viewBox="0 0 520 300" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">' + (o.art || ART_OFF) + "</svg>";
+    var a = q("#ffHtmlLogoEnd", c);
+    if (a && a.parentNode === c) c.insertBefore(s, a.nextSibling); else c.insertBefore(s, c.firstChild);
+    return s;
+  }
+  function setMeta(b, html) { var m = b && q(".i2-meta", b); if (m) m.innerHTML = html; }
+  function setLead(b, t) { var p = b && q(".i2-lead", b); if (p && t) { p.textContent = t; p.hidden = false; } }
+
+  /* ---------- i turni di una discussione, con una piccola memoria ---------- */
+  var BYT = null;
+  function byT() { if (!BYT) BYT = (I.c && I.c.xByT) ? I.c.xByT() : Promise.resolve({}); return BYT; }
+  function turnOf(t, key) {
+    var hit = sget("tr:" + t);
+    if (hit && hit.k === key && Date.now() - hit.at < 30 * 60e3) return Promise.resolve(hit.v);
+    if (!I.c || !I.c.xTurn) return Promise.resolve(null);
+    return byT().then(function (m) { return I.c.xTurn({ t: t }, m); }).then(function (v) {
+      if (v) sset("tr:" + t, { k: key, at: Date.now(), v: v });
+      return v;
+    });
+  }
+  var MINE = null;
+  function myKeys() {
+    if (MINE) return MINE;
+    var U = I.u || {}, me = U.myId ? U.myId() : "";
+    MINE = (me && I.d && I.d.mine ? I.d.mine() : Promise.resolve([])).then(function (l) {
+      var k = {}; if (me) k["m:" + me] = 1;
+      (l || []).forEach(function (c) { k["pg:" + c.t] = 1; });
+      return k;
+    }).catch(function () { return {}; });
+    return MINE;
+  }
+
+  /* ---------- «Entri come»: i propri personaggi, uno acceso ---------- */
+  function enterBar(newHref, label) {
+    var bar = d.createElement("div");
+    bar.className = "i2-enter";
+    bar.innerHTML = "<b>Entri come</b>" + '<div class="i2-pgs"><span class="i2-pgc wait">Si cercano i tuoi personaggi…</span></div>' + (newHref ? '<a class="i2-btn dark" href="' + esc(newHref) + '">' + esc(label) + "</a>" : "");
+    var U = I.u || {};
+    if (!U.myId || !U.myId() || !I.d || !I.d.mine) {
+      q(".i2-pgs", bar).innerHTML = '<span class="i2-pgc wait">Entra nel castello per giocare: <a href="/?act=Login">accedi</a> o <a href="/?act=Reg">chiedi un posto</a>.</span>';
+      return bar;
+    }
+    I.d.mine().then(function (list) {
+      var box = q(".i2-pgs", bar);
+      if (!list || !list.length) { box.innerHTML = '<span class="i2-pgc wait">Non hai ancora un personaggio. <a href="/?f=' + (I.S || {}).schedario + '">Consegna una scheda</a>.</span>'; return; }
+      var cur = I.d.current();
+      var live = list.filter(function (c) { return c.status === "approvata" || c.status === "png"; });
+      if (!cur && live.length === 1) { cur = live[0].t; I.d.setCurrent(cur); }
+      box.innerHTML = list.map(function (c) {
+        var off = !(c.status === "approvata" || c.status === "png");
+        var why = c.status === "cimitero" ? "Nel Cimitero non si gioca" : c.status === "revisione" ? "La scheda è ancora in revisione" : "";
+        return '<button type="button" class="i2-pgc' + (c.t === cur ? " on" : "") + '" data-t="' + esc(c.t) + '"' + (off ? ' disabled title="' + esc(why) + '"' : "") + ">" + face(c.ritratto, c.nome) + "<span>" + esc(String(c.nome || "").split(" ")[0]) + (c.status === "cimitero" ? " †" : "") + "</span></button>";
+      }).join("");
+      qa(".i2-pgc:not([disabled])", box).forEach(function (b) {
+        b.addEventListener("click", function () {
+          var t = b.getAttribute("data-t");
+          I.d.setCurrent(t);
+          qa(".i2-pgc", box).forEach(function (x) { x.classList.toggle("on", x === b); });
+          var c = list.filter(function (x) { return x.t === t; })[0];
+          toast("Entri come " + (c ? c.nome : "questo personaggio") + ".");
+          var sel = q(".inc-who select"); if (sel) { sel.value = t; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+        });
+      });
+    });
+    return bar;
+  }
+
+  /* ---------- pagine numerate ---------- */
+  function pager(kind, id, pages, cur, per) {
+    if (!pages || pages < 2) return "";
+    var a = [], from = Math.max(1, cur - 2), to = Math.min(pages, cur + 2);
+    function link(n, lbl, on) { return '<a href="/?' + kind + "=" + id + (n > 1 ? "&amp;st=" + (n - 1) * per : "") + '"' + (on ? ' class="on" aria-current="page"' : "") + ">" + lbl + "</a>"; }
+    if (cur > 1) a.push(link(cur - 1, "‹", false));
+    if (from > 1) { a.push(link(1, "1", false)); if (from > 2) a.push("<span>…</span>"); }
+    for (var n = from; n <= to; n++) a.push(link(n, String(n), n === cur));
+    if (to < pages) { if (to < pages - 1) a.push("<span>…</span>"); a.push(link(pages, String(pages), false)); }
+    if (cur < pages) a.push(link(cur + 1, "›", false));
+    return '<nav class="i2-pag" aria-label="Pagine">' + a.join("") + "</nav>";
+  }
+
+  /* =================================================================
+     LA SEZIONE
+     ================================================================= */
+  function sectionPage() {
+    var B = d.body, U = I.u || {};
+    if (B.id !== "forum" || q("#i2bx")) return;
+    var f = U.fid ? U.fid() : "", N = I.NAMES || {}, S = I.S || {};
+    var game = !!(U.isGame && U.isGame(f)), sheets = !!(I.SHEETS || {})[f];
+    var name = N[f] || txt(q("ul.nav li:last-child a")) || "Sezione";
+    B.classList.add("i2-sec", game ? "i2-game" : "i2-off");
+    var subs = qa(".container > ul.board li[id^=f] h3 a").map(txt).filter(Boolean);
+    var b = band({ crumbs: crumbs(f), title: name, art: game ? ART_GAME : sheets ? ART_SHEET : ART_OFF, cls: game ? "is-game" : "" });
+    var newA = q('.navsub a[href*="CODE=00"]'), newHref = newA ? newA.getAttribute("href") : "";
+    if (U.api) U.api("/api.php?f=" + f).then(function (j) {
+      var i = j.info || {}, mods = (i.mods || []).map(function (m) { return typeof m === "string" ? m : (m && (m.nickname || m.name)) || ""; }).filter(Boolean);
+      setLead(b, U.unHtml ? U.unHtml(i.desc || "") : i.desc);
+      setMeta(b, "<span>Moderata da <b>" + esc(mods.length ? nameList(mods) : "lo staff") + "</b></span><span><b>" + (i.topics || 0) + "</b> discussion" + (i.topics === 1 ? "e" : "i") + " · <b>" + (i.posts || 0) + "</b> messagg" + (i.posts === 1 ? "io" : "i") + "</span>" + (subs.length ? "<span>Sottosezioni: <b>" + esc(subs.join(" · ")) + "</b></span>" : ""));
+      var pg = q(".i2-bar2 .i2-pagslot");
+      if (pg) pg.outerHTML = pager("f", f, i.pages || 1, i.currentPage || 1, Math.max(qa(".forum ol.big_list > li").length, 1));
+    }).catch(function () {});
+
+    var forum = q(".forum");
+    if (!forum) return;
+    /* le barre sopra la tabella */
+    var host = d.createElement("div");
+    host.className = "i2-sectools";
+    if (game) host.appendChild(enterBar(newHref, "Nuova giocata"));
+    var bar = d.createElement("div");
+    bar.className = "i2-bar2";
+    var mark = qa(".forum .mainbg > .title.top a").filter(function (a) { return /lett/i.test(txt(a)); })[0];
+    bar.innerHTML = '<div class="i2-flts">' + (game
+      ? '<button type="button" class="i2-flt on" data-f="all">Tutte<em>·</em></button><button type="button" class="i2-flt" data-f="you">Tocca a te<em>·</em></button><button type="button" class="i2-flt" data-f="open">In corso<em>·</em></button><button type="button" class="i2-flt" data-f="done">Concluse<em>·</em></button>'
+      : '<button type="button" class="i2-flt on" data-f="all">Tutte<em>·</em></button><button type="button" class="i2-flt" data-f="open">Aperte<em>·</em></button><button type="button" class="i2-flt" data-f="done">Chiuse<em>·</em></button>') +
+      '</div><div class="i2-bar2r">' + (mark ? '<a class="i2-mark" href="' + esc(mark.getAttribute("href")) + '">Segna come lette</a>' : "") + '<span class="i2-pagslot"></span>' + (!game && newHref ? '<a class="i2-btn dark" href="' + esc(newHref) + '">Nuova discussione</a>' : "") + "</div>";
+    host.appendChild(bar);
+    forum.parentNode.insertBefore(host, forum);
+    qa(".navsub", forum.parentNode).forEach(hide);
+
+    /* la testata della tabella */
+    var th = q(".forum .mainbg > .title.top");
+    if (th && !q(".i2-thl", th)) {
+      th.classList.add("i2-th");
+      th.insertAdjacentHTML("beforeend", '<span class="i2-thl"></span><span class="i2-thl">Discussione</span><span class="i2-thl">' + (game ? "Chi c’è" : "Chi scrive") + '</span><span class="i2-thl">Risposte</span><span class="i2-thl">Ultimo messaggio</span>');
+    }
+    hide(q(".forum .mainbg > .title.bottom"));
+
+    /* le righe */
+    var rows = qa(".forum ol.big_list > li"), work = [];
+    if (!rows.length || (rows.length === 1 && !q(".bb", rows[0]))) {
+      var ol = q(".forum ol.big_list");
+      if (ol) ol.innerHTML = '<li class="i2-none">' + (game ? "Nessuna giocata qui. Il castello aspetta." : "Ancora nessuna discussione. Comincia tu.") + "</li>";
+    }
+    rows.forEach(function (li) {
+      var a = q('.bb h3 a, .bb a[href*="t="]', li), m = a && (a.getAttribute("href") || "").match(/[?&]t=(\d+)/);
+      if (!m) return;
+      li.classList.add("i2-tr");
+      var t = m[1], aa = q(".aa", li), bb = q(".bb", li), xx = q(".xx", li), yy = q(".yy", li), zz = q(".zz", li);
+      var img = aa && q("img", aa), src = img ? (img.getAttribute("src") || "") + " " + (img.getAttribute("alt") || "") + " " + (img.getAttribute("title") || "") : "";
+      var closed = /closed|lock|chius/i.test(src + " " + li.className), pinned = /pin|import|announce|annunc|fiss/i.test(src + " " + li.className);
+      li.classList.toggle("i2-pin", pinned); li.classList.toggle("i2-closed", closed);
+      li.setAttribute("data-st", closed ? "done" : "open");
+      if (aa && !q(".i2-st", aa)) aa.insertAdjacentHTML("afterbegin", '<span class="i2-st' + (/(^|\s)on(\s|$)/.test(li.className) ? " new" : "") + '">' + (pinned ? PIN : closed ? CAND_OFF : CAND_ON) + "</span>");
+      var tags = pinned ? ['<span class="i2-tag">Importante</span>'] : [];
+      if (!pinned) tags.push('<span class="i2-tag">' + (closed ? (game ? "Conclusa" : "Chiusa") : "Aperta") + "</span>");
+      if (bb && !q(".i2-tags", bb)) bb.insertAdjacentHTML("beforeend", '<div class="i2-tags">' + tags.join("") + "</div>");
+      if (!xx) { xx = d.createElement("div"); xx.className = "xx"; bb.parentNode.insertBefore(xx, yy || zz || null); }
+      xx.insertAdjacentHTML("beforeend", '<div class="i2-faces"></div>');
+      var nums = txt(yy).match(/\d[\d.]*/g) || [], rep = nums[0] || "0";
+      if (yy) yy.insertAdjacentHTML("beforeend", '<div class="i2-num">' + esc(rep) + "<small>rispost" + (rep === "1" ? "a" : "e") + "</small></div>");
+      var who = zz && q(".who a", zz), when = zz && q(".when", zz), wt = U.parseWhen && when ? U.parseWhen(txt(when)) : 0;
+      if (zz) zz.insertAdjacentHTML("beforeend", '<div class="i2-last"><span class="i2-lph">' + face("", txt(who)) + '</span><div><a href="' + esc(who ? who.getAttribute("href") : "#") + '">' + esc(txt(who) || "—") + "</a><small>" + esc(wt && U.ago ? U.ago(wt) : txt(when)) + "</small></div></div>");
+      work.push({ li: li, t: t, key: txt(when) + "|" + rep });
+    });
+    /* filtri */
+    function counts() {
+      var c = { all: 0, you: 0, open: 0, done: 0 };
+      qa(".forum ol.big_list > li.i2-tr:not(.i2-pin)").forEach(function (li) { var s = li.getAttribute("data-st"); c.all++; if (s === "done") c.done++; else c.open++; if (li.classList.contains("i2-you")) c.you++; });
+      qa(".i2-flt", bar).forEach(function (bt) { q("em", bt).textContent = c[bt.getAttribute("data-f")]; });
+    }
+    counts();
+    qa(".i2-flt", bar).forEach(function (bt) {
+      bt.addEventListener("click", function () {
+        var k = bt.getAttribute("data-f"), vis = 0;
+        qa(".i2-flt", bar).forEach(function (x) { x.classList.toggle("on", x === bt); });
+        qa(".forum ol.big_list > li.i2-tr").forEach(function (li) {
+          if (li.classList.contains("i2-pin")) { li.hidden = k !== "all"; return; }
+          var s = li.getAttribute("data-st"), ok = k === "all" || (k === "you" && li.classList.contains("i2-you")) || (k === "open" && s !== "done") || (k === "done" && s === "done");
+          li.hidden = !ok; if (ok) vis++;
+        });
+        var none = q(".forum .i2-none.filt");
+        if (!vis && k !== "all") { if (!none) q(".forum ol.big_list").insertAdjacentHTML("beforeend", '<li class="i2-none filt">' + (k === "you" ? "Nessuna giocata aspetta te. Per ora." : "Qui non c’è niente.") + "</li>"); }
+        else if (none) none.remove();
+      });
+    });
+    /* chi c'è, chi ha scritto per ultimo, a chi tocca */
+    myKeys().then(function (mine) {
+      return pool(work.slice(0, 40), 4, function (w) {
+        return turnOf(w.t, w.key).then(function (tr) {
+          if (!tr || !tr.order) return;
+          var fc = q(".i2-faces", w.li), shown = tr.order.slice(0, 4);
+          fc.innerHTML = shown.map(function (k) { return face(tr.pics[k], tr.names[k]); }).join("") + (tr.order.length > 4 ? '<b class="i2-more">+' + (tr.order.length - 4) + "</b>" : "");
+          var lp = q(".i2-lph", w.li);
+          if (lp && tr.last) lp.innerHTML = face(tr.pics[tr.last], tr.names[tr.last]);
+          var ln = q(".i2-last a", w.li);
+          if (ln && tr.last && tr.names[tr.last]) ln.textContent = tr.names[tr.last];
+          if (game && w.li.getAttribute("data-st") !== "done" && tr.next && mine[tr.next]) {
+            w.li.classList.add("i2-you");
+            var tg = q(".i2-tags", w.li); if (tg) tg.insertAdjacentHTML("afterbegin", '<span class="i2-tag you">Tocca a te</span>');
+          } else if (game && w.li.getAttribute("data-st") !== "done" && tr.next && tr.names[tr.next]) {
+            var tg2 = q(".i2-tags", w.li); if (tg2) tg2.insertAdjacentHTML("beforeend", '<span class="i2-tag soft">Tocca a ' + esc(String(tr.names[tr.next]).split(" ")[0]) + "</span>");
+          }
+        });
+      });
+    }).then(counts, counts);
+    /* tutta la riga si apre */
+    rows.forEach(function (li) {
+      if (li.getAttribute("data-i2c")) return;
+      li.setAttribute("data-i2c", "1");
+      li.addEventListener("click", function (e) { if (e.target.closest("a, input, button, label, select")) return; var a = q(".bb h3 a, .bb a", li); if (a) location.href = a.href; });
+    });
+  }
+
+  /* =================================================================
+     LA DISCUSSIONE
+     ================================================================= */
+  function topicPage() {
+    var B = d.body, U = I.u || {};
+    if (B.id !== "topic" || q("#i2bx")) return;
+    var f = U.fid ? U.fid() : "", t = U.tid ? U.tid() : "", N = I.NAMES || {};
+    var game = !!(U.isGame && U.isGame(f)), sheets = !!(I.SHEETS || {})[f];
+    B.classList.add("i2-top", game ? "i2-game" : "i2-off");
+    var h1 = q(".topic table.mback h1") || q(".topic .mback_center h1"), ds = q(".topic table.mback .mdesc") || q(".topic .mback_center .desc");
+    var title = txt(h1) || (d.title.lastIndexOf(" - ") > 0 ? d.title.slice(0, d.title.lastIndexOf(" - ")) : d.title);
+    var b = band({ crumbs: crumbs(f, true), title: title, lead: txt(ds), art: game ? ART_GAME : sheets ? ART_SHEET : ART_OFF, cls: "is-topic" + (game ? " is-game" : "") });
+    var views = (txt(q(".topic span.views")).match(/\d[\d.]*/) || [""])[0];
+
+    /* la barra: torna, rispondi, segui, pagine */
+    var reply = q('.navsub a[href*="CODE=02"]'), track = q(".topic a.track");
+    var tb = d.createElement("div");
+    tb.className = "i2-tbar";
+    tb.innerHTML = '<a class="i2-btn" href="/?f=' + esc(f) + '"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Torna alla sezione</a>' +
+      (reply ? '<a class="i2-btn dark" href="' + esc(reply.getAttribute("href")) + '">Rispondi</a>' : "") +
+      (track ? '<a class="i2-btn' + (/disiscri|non seguire|unsub/i.test(txt(track)) ? " on" : "") + '" href="' + esc(track.getAttribute("href")) + '">' + (/disiscri|non seguire|unsub/i.test(txt(track)) ? "Segui già" : "Segui") + "</a>" : "") +
+      '<span class="i2-pagslot"></span>';
+    var tp = q(".topic");
+    if (tp) tp.parentNode.insertBefore(tb, tp);
+    qa(".navsub").forEach(hide);
+    qa(".topic .mainbg > .title").forEach(hide);
+
+    var meta = function (tr, info) {
+      var out = [];
+      if (tr && tr.order && tr.order.length) out.push("<span>Con " + nameList(tr.order.map(function (k) { return "<b>" + esc(tr.names[k]) + "</b>"; })) + "</span>");
+      if (game && tr && tr.next && info && info.state !== "closed") out.push("<span>Tocca a: <b>" + esc(tr.names[tr.next]) + "</b></span>");
+      var r = info && info.replies != null ? info.replies : null, v = (info && info.views) || views;
+      if (r != null || v) out.push("<span>" + (r != null ? "<b>" + r + "</b> rispost" + (r === 1 ? "a" : "e") : "") + (r != null && v ? " · " : "") + (v ? "<b>" + v + "</b> visite" : "") + "</span>");
+      if (info && info.state === "closed") out.push('<span class="i2-closedtag">' + (game ? "Giocata conclusa" : "Discussione chiusa") + "</span>");
+      setMeta(b, out.join(""));
+    };
+    meta(null, null);
+    var INFO = null;
+    if (U.api) U.api("/api.php?t=" + t).then(function (j) {
+      INFO = j.info || {};
+      meta(null, INFO);
+      var st = parseInt((U.param && U.param("st")) || "0", 10) || 0, per = 30;
+      var cur = INFO.currentPage || Math.floor(st / per) + 1;
+      var ps = q(".i2-tbar .i2-pagslot");
+      if (ps) ps.outerHTML = pager("t", t, INFO.pages || 1, cur, per);
+      return turnOf(t, String(INFO.replies) + "|" + String(INFO.last_post_time || "")).then(function (tr) { meta(tr, INFO); });
+    }).catch(function () {});
+
+    /* i post: numero, data, azioni */
+    var st0 = parseInt((U.param && U.param("st")) || "0", 10) || 0;
+    function dress() {
+      qa(".topic li.post").forEach(function (p, i) {
+        if (p.getAttribute("data-i2p")) return;
+        p.setAttribute("data-i2p", "1");
+        var lt = q("tr.title2.top td.right .lt", p), rt = q("tr.title2.top td.right .rt", p);
+        var w = lt && q(".when", lt), full = w ? (w.getAttribute("title") || txt(w)) : "";
+        var mm = full.match(/(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2})/), when = full;
+        if (mm) { var M = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"]; when = mm[1] + " " + M[+mm[2] - 1] + " " + mm[3] + " · " + mm[4] + ":" + mm[5]; }
+        var anchor = w && w.closest("a");
+        if (lt) lt.insertAdjacentHTML("afterbegin", '<span class="i2-ph"><a class="n" href="' + esc(anchor ? anchor.getAttribute("href") : "#") + '">N° ' + (st0 + i + 1) + "</a><span>" + esc(when) + "</span></span>");
+        if (rt) qa("a", rt).forEach(function (a) {
+          var l = txt(a).toLowerCase();
+          if (/caratter/.test(l)) a.classList.add("i2-gone");
+          else if (/citaz|quote/.test(l)) a.textContent = "Cita";
+          else if (/modific/.test(l)) a.textContent = "Modifica";
+          else if (/elimin|cancell/.test(l)) a.textContent = "Elimina";
+        });
+      });
+    }
+    dress();
+    var ol = q(".topic ol.List") || q(".topic");
+    if (ol) new MutationObserver(dress).observe(ol, { childList: true });
+
+    /* la risposta rapida: un foglio, non un modulo */
+    var fr = q("#newReply .fast.send") || q("#newReply");
+    if (fr && !q(".i2-rhead", fr)) {
+      fr.classList.add("i2-reply");
+      fr.insertAdjacentHTML("afterbegin", '<div class="i2-rhead"><span class="i2-sc">' + (game ? "La tua mossa" : "Due righe") + "</span><h3>" + (game ? "Continua la giocata" : "Rispondi") + "</h3></div>");
+    }
+  }
+
+  window.DONI_PAGES = function () {
+    function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
+    safe(sectionPage, "sezione");
+    safe(topicPage, "discussione");
+    /* il vecchio selettore a tutto schermo non serve: c'è «Entri come» */
+    var kill = function () { qa(".inc-pick").forEach(function (m) { m.remove(); }); };
+    kill();
+    new MutationObserver(kill).observe(d.body, { childList: true });
   };
 })();
 
