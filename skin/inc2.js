@@ -1036,7 +1036,7 @@
       cell.innerHTML = h;
     });
   }
-  I.turnOf = turnOf; I.i2band = band; I.i2crumbs = crumbs; I.i2hide = hide;
+  I.turnOf = turnOf; I.i2band = band; I.i2crumbs = crumbs; I.i2hide = hide; I.i2sysHTML = function () { return systemHTML(); };
   window.DONI_PAGES = function () {
     function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
     safe(function () { sectionPage(); }, "sezione");
@@ -1079,9 +1079,10 @@
     turn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22V10h6v12M6 22h12M12 10V7"/><path d="M12 1.5c-2 2.2-2 4.2 0 5 2-.8 2-2.8 0-5z"/></svg>',
     owl: OWL,
     new: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6a3 3 0 0 1 6 0v6"/></svg>',
-    sys: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>'
+    sys: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+    pix: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9c4 0 6.5 2.6 6.5 6.2S15.5 21 12 21s-6.5-2.2-6.5-5.8S8 9 12 9zM5.5 10c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5M7 5L4 1.5M17 5l3-3.5M12 4.5V1M10 14h.01M14 14h.01M10 17c1 1 3 1 4 0"/></svg>'
   };
-  var LABEL = { post: "Gufo espresso", turn: "Tocca a te", owl: "La Gufiera", new: "Il castello", sys: "Incantatio" };
+  var LABEL = { post: "Gufo espresso", turn: "Tocca a te", owl: "La Gufiera", new: "Il castello", sys: "Incantatio", pix: "Pix" };
 
   /* ---------- la pila dei gufi ---------- */
   var stack = null;
@@ -1278,7 +1279,8 @@
     find: "M10.5 4.5a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM15 15l5 5",
     folder: "M3 6h6l2 2h10v11H3z",
     box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
-    note: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7zM7 3v18M10.5 8h5M10.5 12h5M10.5 16h3"
+    note: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7zM7 3v18M10.5 8h5M10.5 12h5M10.5 16h3",
+    pixk: "M12 9c4 0 6.5 2.6 6.5 6.2S15.5 21 12 21s-6.5-2.2-6.5-5.8S8 9 12 9zM5.5 10c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5M7 5L4 1.5M17 5l3-3.5M12 4.5V1M10 14h.01M14 14h.01M10 17c1 1 3 1 4 0"
   };
   function svg(k, cls) {
     return '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (P[k] || P.wand) + '"/></svg>';
@@ -1335,6 +1337,9 @@
     d.body.appendChild(BOX);
     BOX.addEventListener("click", function (e) {
       if (e.target === BOX || e.target.closest("[data-i2ax]")) { e.preventDefault(); close(); return; }
+      var pt = e.target.closest("[data-pixt]");
+      if (pt && I.pixState) { var ps = I.pixState(); ps.off = ps.off && ps.off > Date.now() ? 0 : Date.now() + 365 * 864e5; try { localStorage.setItem("inc2:pix", JSON.stringify(ps)); } catch (x) {} var sec = q(".i2-acct-pix", BOX); if (sec) sec.outerHTML = pixSec(); return; }
+      if (e.target.closest("[data-pixc]") && I.pix) { close(); setTimeout(function () { I.pix("Mi hai chiamato? Eccomi! Chi chiama Pix, si prende Pix."); }, 350); return; }
       var pg = e.target.closest("[data-i2pg]");
       if (pg && I.i2dossier && BOXK === "acct") { e.preventDefault(); close(); I.i2dossier(pg.getAttribute("data-i2pg")); return; }
       var t = e.target.closest("a[data-i2proxy]");
@@ -1342,6 +1347,12 @@
     });
     d.addEventListener("keydown", function (e) { if (e.key === "Escape" && BOX && BOX.classList.contains("on")) close(); });
     return BOX;
+  }
+  function pixSec() {
+    var ps = I.pixState ? I.pixState() : null;
+    if (!ps) return "";
+    var nf = Object.keys(ps.found || {}).length, tot = (I.pixObjects || []).length || 8, zz = ps.off && ps.off > Date.now();
+    return '<section class="i2-acct-pix"><h3>Pix il poltergeist</h3><div class="g g3"><button type="button" class="i2-at" data-pixt><span class="o">' + svg("pixk") + "</span><b>" + (zz ? "Sveglia Pix" : "Fai dormire Pix") + "<small>" + (zz ? "ora dorme: niente scherzi" : "è sveglio e combina guai") + '</small></b></button><div class="i2-at is-static"><span class="o">' + svg("box") + "</span><b>Oggetti ritrovati<small>" + nf + " su " + tot + ' nascosti da Pix</small></b></div><button type="button" class="i2-at" data-pixc><span class="o">' + svg("pixk") + "</span><b>Chiama Pix<small>oppure scrivi «pix» ovunque</small></b></button></div></section>";
   }
   function open(sub, a) {
     if (!sub) return;
@@ -1364,7 +1375,7 @@
       '<button type="button" class="x" data-i2ax aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>' +
       '<div class="i2-acct-b">' + g.list.map(function (gr) {
         return '<section><h3>' + esc(gr.h) + '</h3><div class="g">' + gr.items.map(tile).join("") + "</div></section>";
-      }).join("") + "</div>" +
+      }).join("") + pixSec() + "</div>" +
       (g.logout ? '<footer class="i2-acct-f"><span>Il castello resta acceso anche quando te ne vai.</span>' + tile(g.logout).replace('class="i2-at"', 'class="i2-at out"') + "</footer>" : "") +
       '<svg class="wm" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 94 88H6z"/><circle cx="50" cy="61" r="22"/><path d="M50 6v82"/></svg></div>';
     /* i suoi personaggi, se ne ha */
@@ -1624,25 +1635,57 @@
 
   /* il Manuale: le regole (le discussioni della sezione) e il compendio */
   var RULE_ICO = [[/ambient/i, "castle"], [/regolament/i, "scroll"], [/sistema|forged/i, "dice"], [/scheda|modello/i, "card"], [/gringott|registro/i, "vault"], [/prestavolt/i, "frame"]];
+  var ORD = ["ambient", "regolament", "sistema|forged", "scheda|modello"];
+  function capOrder(t) { for (var i = 0; i < ORD.length; i++) if (new RegExp(ORD[i], "i").test(t)) return i; return 9; }
+  function cleanPost(h) {
+    h = String(h || "").replace(/<span class="edit">[\s\S]*?<\/span>/gi, "");
+    /* il capitolo del sistema si disegna da solo */
+    if (/#sistema(?![a-z])/.test(h.replace(/<[^>]+>/g, " "))) return I.i2sysHTML ? I.i2sysHTML() : h;
+    var paras = h.split(/(?:<br\s*\/?>\s*){2,}/i).map(function (b) { return b.replace(/^(\s*<br\s*\/?>)+|(<br\s*\/?>\s*)+$/gi, "").trim(); }).filter(Boolean);
+    return paras.map(function (b) {
+      var lines = b.split(/<br\s*\/?>/i).map(function (x) { return x.trim(); }).filter(Boolean);
+      var fields = lines.filter(function (x) { return /^[A-ZÀ-Ý][^:<]{1,32}:\s/.test(x.replace(/<[^>]+>/g, "")); });
+      if (lines.length >= 5 && fields.length >= lines.length - 1) {
+        return '<dl class="i2-man-fields">' + lines.map(function (x) { var t = x.replace(/<[^>]+>/g, ""), k = t.indexOf(":"); return k > 0 ? "<div><dt>" + esc(t.slice(0, k)) + "</dt><dd>" + esc(t.slice(k + 1).trim()) + "</dd></div>" : ""; }).join("") + "</dl>";
+      }
+      var m = b.match(/^\s*<b>([^<]{2,60})<\/b>\s*(?:<br\s*\/?>)?([\s\S]*)$/i);
+      if (m) return "<h3>" + m[1] + "</h3>" + (m[2].trim() ? "<p>" + m[2].trim() + "</p>" : "");
+      return "<p>" + b + "</p>";
+    }).join("");
+  }
   function hub(p) {
-    var s = shell("compendio", p);
-    s.body.innerHTML =
-      '<section class="i2-hsec i2-man-sec"><h2>Prima di entrare</h2><span class="i2-sc">le regole del castello</span></section><div class="i2-man-rules"><p class="i2-empty">Si sfogliano le pagine…</p></div>' +
-      '<section class="i2-hsec i2-man-sec"><h2>Il compendio</h2><span class="i2-sc">la magia del 1986</span></section><div class="i2-man-kinds">' + KINDS.map(function (k) {
+    var s = shell("compendio", p), U = I.u || {}, staff = U.isStaff ? U.isStaff() : false;
+    s.body.innerHTML = '<div class="i2-man-book"><aside class="i2-man-toc"><small>Indice</small><nav class="i2-man-tocl"><span class="i2-empty">…</span></nav>' +
+      '<a class="cmp" href="#cap-comp"><span>✦</span>Il compendio</a><a class="cmp" href="#cap-accio"><span>✦</span>Accio</a><div class="i2-man-reg"></div></aside>' +
+      '<div class="i2-man-main"><div class="i2-man-caps"><p class="i2-empty">Si sfogliano le pagine…</p></div>' +
+      '<section class="i2-man-cap is-comp" id="cap-comp"><header><span class="o">' + ico("book") + '</span><div><small>la magia del 1986</small><h2>Il compendio</h2></div></header><div class="i2-man-kinds">' + KINDS.map(function (k) {
         return '<a class="i2-man-k" href="/?pag=' + k[0] + '"><span class="o">' + ico(k[2]) + "</span><b>" + k[1] + "</b><em>" + k[3] + '</em><small data-k="' + k[0] + '">&nbsp;</small></a>';
-      }).join("") + "</div>" +
-      '<section class="i2-hsec i2-man-sec"><h2>Accio</h2><span class="i2-sc">cerca in tutto il compendio</span></section><div class="i2-man-find"><label>' + ico("find") + '<input type="search" placeholder="Un incantesimo, una pozione, una creatura…" aria-label="Cerca nel compendio"></label><div class="i2-man-res"></div></div>';
-    /* le regole: le discussioni del Manuale */
-    var U = I.u || {};
+      }).join("") + "</div></section>" +
+      '<section class="i2-man-cap is-comp" id="cap-accio"><header><span class="o">' + ico("find") + '</span><div><small>cerca in tutto il compendio</small><h2>Accio</h2></div></header><div class="i2-man-find"><label>' + ico("find") + '<input type="search" placeholder="Un incantesimo, una pozione, una creatura…" aria-label="Cerca nel compendio"></label><div class="i2-man-res"></div></div></section></div></div>';
+    var R = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"], NUM = ["primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo"];
     (U.api ? U.api("/api.php?f=65123332") : Promise.reject()).then(function (j) {
-      var th = (j.threads || []).slice().sort(function (a, b) { return order(a.title) - order(b.title); });
-      function order(t) { for (var i = 0; i < RULE_ICO.length; i++) if (RULE_ICO[i][0].test(t)) return i; return 9; }
-      var R = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-      q(".i2-man-rules", s.body).innerHTML = th.map(function (t, i) {
+      var th = (j.threads || []).slice(), caps = th.filter(function (t) { return capOrder(t.title) < 9; }).sort(function (a, b) { return capOrder(a.title) - capOrder(b.title); }), regs = th.filter(function (t) { return capOrder(t.title) >= 9; });
+      q(".i2-man-tocl", s.body).innerHTML = caps.map(function (t, i) { return '<a href="#cap-' + (i + 1) + '"><span>' + R[i] + "</span>" + esc(t.title.replace(/:.*$/, "")) + "</a>"; }).join("");
+      if (regs.length) q(".i2-man-reg", s.body).innerHTML = "<small>I registri</small>" + regs.map(function (t) { return '<a href="/?t=' + t.id + '">' + esc(t.title) + "</a>"; }).join("");
+      var host = q(".i2-man-caps", s.body);
+      host.innerHTML = caps.map(function (t, i) {
         var k = "scroll"; RULE_ICO.forEach(function (r) { if (r[0].test(t.title)) k = r[1]; });
-        return '<a class="i2-man-r" href="/?t=' + t.id + '"><span class="n">' + R[i] + '</span><span class="o">' + ico(k) + "</span><b>" + esc(t.title) + "</b><em>" + esc(t.desc || "") + '</em><i class="go">Leggi ›</i></a>';
-      }).join("") || '<p class="i2-empty">Il Manuale è ancora vuoto.</p>';
-    }).catch(function () { q(".i2-man-rules", s.body).innerHTML = '<p class="i2-empty"><a href="/?f=65123332">Apri la sezione del Manuale</a></p>'; });
+        return '<section class="i2-man-cap" id="cap-' + (i + 1) + '"><header><span class="n">' + R[i] + '</span><span class="o">' + ico(k) + '</span><div><small>capitolo ' + NUM[i] + "</small><h2>" + esc(t.title) + "</h2>" + (t.desc ? "<em>" + esc(t.desc) + "</em>" : "") + '</div><span class="acts"><a href="/?t=' + t.id + '">Discuti</a></span></header><div class="i2-man-txt2"><p class="i2-empty">Si apre il capitolo…</p></div></section>';
+      }).join("");
+      caps.forEach(function (t, i) {
+        U.api("/api.php?t=" + t.id).then(function (jj) {
+          var m = (jj.messages || [])[0] || {}, box = q("#cap-" + (i + 1) + " .i2-man-txt2", s.body);
+          box.innerHTML = cleanPost(m.content);
+          if (staff && m.id) { var a = q("#cap-" + (i + 1) + " .acts", s.body); a.insertAdjacentHTML("afterbegin", '<a href="/?act=Post&amp;CODE=08&amp;f=65123332&amp;t=' + t.id + "&amp;p=" + m.id + '">Modifica</a>'); }
+        }).catch(function () {});
+      });
+      var links = qa(".i2-man-toc a[href^='#']", s.body);
+      links.forEach(function (a) { a.addEventListener("click", function (e) { var x = q(a.getAttribute("href")); if (x) { e.preventDefault(); scrollTo({ top: x.getBoundingClientRect().top + scrollY - 130, behavior: "smooth" }); } }); });
+      if ("IntersectionObserver" in window) {
+        var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) links.forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id); }); }); }, { rootMargin: "-35% 0px -60% 0px" });
+        qa(".i2-man-cap", s.body).forEach(function (x) { io.observe(x); });
+      }
+    }).catch(function () { q(".i2-man-caps", s.body).innerHTML = '<p class="i2-empty"><a href="/?f=65123332">Apri la sezione del Manuale</a></p>'; });
     data().then(function (D) {
       var tot = 0;
       qa("[data-k]", s.body).forEach(function (el) {
@@ -1650,7 +1693,7 @@
         tot += n;
         el.textContent = n ? n + " " + ({ incantesimi: "incantesimi", pozioni: "pozioni", erbologia: "piante", bestiario: "creature", razze: "voci", mercato: "botteghe" })[k] : "";
       });
-      meta(s.band, "<span><b>" + tot + "</b> voci nel compendio</span><span><b>8</b> discipline</span><span><b>12</b> azioni</span>");
+      meta(s.band, "<span><b>4</b> capitoli</span><span><b>" + tot + "</b> voci nel compendio</span><span><b>8</b> discipline</span><span><b>8</b> archetipi</span>");
       finder(D, q(".i2-man-find", s.body));
     });
   }
@@ -1823,7 +1866,18 @@
     I.cx(b.getAttribute("data-cxk"), b.getAttribute("data-cxn"));
   });
 
+  function oneManual() {
+    var U = I.u || {}, f = U.fid ? U.fid() : "";
+    if (d.body.id === "forum" && String(f) === "65123332") {
+      if (!(U.isStaff && U.isStaff())) { location.replace("/?pag=compendio"); return; }
+      var b = q("#i2bx");
+      if (b && !q(".i2-man-note", b)) q(".i2-w", b).insertAdjacentHTML("beforeend", '<p class="i2-man-note">Queste discussioni sono i capitoli del Manuale: chi gioca le legge tutte insieme nella <a href="/?pag=compendio">pagina del Manuale</a>. Qui le modifica lo staff.</p>');
+      return;
+    }
+    qa('a[href="/?f=65123332"], a[href$="forumfree.it/?f=65123332"], a[href="?f=65123332"]').forEach(function (a) { if (!a.closest(".i2-man-note")) a.setAttribute("href", "/?pag=compendio"); });
+  }
   I.i2manuale = function () {
+    try { oneManual(); } catch (e) {}
     var p = q("#inc-page");
     if (p && !p.getAttribute("data-i2")) {
       p.setAttribute("data-i2", "1"); p.setAttribute("data-inc", "1");
@@ -2106,6 +2160,181 @@
     }
   }
   I.i2profilo = function () { try { rescue(); } catch (e) {} build(); };
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · PIX, IL POLTERGEIST
+   Pix gira per tutto il castello, non solo nel Camino: ogni tanto fa
+   capolino dal bordo della pagina con una battuta adatta al posto in
+   cui sei, e se lo tocchi combina uno scherzo. A volte nasconde un
+   oggetto in una pagina: chi lo trova lo aggiunge alla collezione.
+   Non è invadente: compare al massimo una volta ogni qualche minuto,
+   si può far dormire, e rispetta chi preferisce meno movimento.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document, H = d.documentElement;
+  if (!/incantatiogdr\.forumfree\.it$/.test(location.hostname)) return;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function ls(k, v) { try { if (arguments.length > 1) localStorage.setItem(k, JSON.stringify(v)); else return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  var KEY = "inc2:pix", CALM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function st() { return ls(KEY) || { last: 0, off: 0, found: {} }; }
+  function save(s) { ls(KEY, s); }
+  function asleep() { var s = st(); return s.off && s.off > Date.now(); }
+
+  /* il disegno di Pix: un poltergeist col cappello a sonagli, tutto suo */
+  var FACE = '<svg viewBox="0 0 80 96" aria-hidden="true"><g class="pb"><path class="sk" d="M40 30c15 0 24 10 24 24 0 13-6 18-6 28-3-3-6-3-8 0-3-4-7-4-10 0-3-4-7-4-10 0-2-3-5-3-8 0 0-10-6-15-6-28 0-14 9-24 24-24z"/>' +
+    '<path class="ht" d="M16 34c4-12 14-18 24-18s20 6 24 18c-8-4-16-6-24-6s-16 2-24 6z"/><path class="ht2" d="M24 22L14 6l16 10M56 22l10-16-16 10M40 16V2"/><circle class="bl" cx="14" cy="6" r="3.2"/><circle class="bl" cx="66" cy="6" r="3.2"/><circle class="bl" cx="40" cy="3" r="3.2"/>' +
+    '<ellipse class="ey" cx="32" cy="48" rx="3.4" ry="4.4"/><ellipse class="ey" cx="49" cy="48" rx="3.4" ry="4.4"/><path class="br" d="M27 40l8 3M54 40l-8 3"/><path class="mo" d="M29 58c4 7 18 7 22 0-6 3-16 3-22 0z"/><path class="bt" d="M33 70l7 4 7-4-7-3z"/></g></svg>';
+  var HEAD = '<svg viewBox="0 0 80 80" aria-hidden="true"><path class="sk" d="M40 30c15 0 24 10 24 24s-10 22-24 22-24-8-24-22 9-24 24-24z"/><path class="ht" d="M16 34c4-12 14-18 24-18s20 6 24 18c-8-4-16-6-24-6s-16 2-24 6z"/><ellipse class="ey" cx="32" cy="48" rx="3.4" ry="4.4"/><ellipse class="ey" cx="49" cy="48" rx="3.4" ry="4.4"/><path class="mo" d="M29 58c4 7 18 7 22 0-6 3-16 3-22 0z"/></svg>';
+  I.PIX_HEAD = HEAD;
+
+  /* le battute: dipendono da dove sei e da che ora è */
+  function where() {
+    var B = d.body, U = I.u || {}, f = U.fid ? U.fid() : "", act = String((U.param && U.param("act")) || "").toLowerCase();
+    if (/(^|\s)error(\s|$)/.test(B.className)) return "error";
+    if (B.id === "board") return "home";
+    if (q("#inc-page")) return "manuale";
+    if (act === "profile") return "profile";
+    if (act === "search") return "search";
+    if (act === "post") return "post";
+    if (B.id === "topic") return U.isGame && U.isGame(f) ? "game" : "topic";
+    if (B.id === "forum") return U.isGame && U.isGame(f) ? "zone" : "forum";
+    return "other";
+  }
+  var LINES = {
+    home: ["Ciao ciao! Hai pulito le scarpe? No? Perfetto, così il Custode si arrabbia.", "Pix vede tutto, Pix sa tutto. Pix ha anche perso un calzino. L’hai visto?", "Il castello è tutto tuo, finché non arrivo io.", "Benvenuto! Le scale cambiano idea. Io pure."],
+    zone: ["Ooh, una sezione di gioco! Qui le storie si fanno serie. Io no.", "Psst! Qualcuno qui dentro aspetta il tuo turno. Non io, io non aspetto mai.", "Se entri, scegli con chi. Se esci, scegli da che finestra."],
+    game: ["Che prosa! Quasi quasi la leggo ad alta voce in Sala Grande.", "Un incantesimo sottolineato? Cliccalo, ti dice tutto. Non dirlo a nessuno che te l’ho detto io.", "Scrivi, scrivi! Io intanto rovescio il calamaio.", "Tocca a te? Tocca a te! Tocca a… ah no, era un calzino."],
+    topic: ["Chiacchiere, chiacchiere! Pix adora le chiacchiere. Soprattutto quelle che non deve sentire.", "Fuori dal gioco si scrive come si vuole. Anche con le caccabombe."],
+    forum: ["Quante discussioni! Ne nascondo una? Scherzo. Forse.", "Le candele accese vogliono dire che si gioca. Quelle spente le ho spente io."],
+    manuale: ["Il Manuale! L’ho letto tutto. Ho strappato le pagine noiose. Quali? Tutte.", "Cerca con Accio, è più veloce di me. Quasi.", "Gli incantesimi d’ombra non sono magia oscura. Però fanno paura uguale. Eh eh."],
+    profile: ["Che bella tessera. Ci disegno i baffi?", "Quanti personaggi! Uno per ogni scherzo che ti farò.", "Dietro la bacchetta c’è sempre un giocatore. Dietro il giocatore c’è Pix."],
+    search: ["Accio calzino! Non funziona mai.", "Cerchi qualcosa? Io cerco guai."],
+    post: ["Scrivi bene, che poi lo leggo. E lo commento. Ad alta voce.", "Ricordati di scegliere con chi scrivi, se no firmo io."],
+    error: ["Ops! Questa porta l’ho chiusa io. O forse non c’è mai stata.", "Pagina sparita! Non guardare me. Guarda me. Ah-ah!"],
+    other: ["Pix è passato di qui. Lo sai perché c’è disordine.", "Ehi tu! Sì, proprio tu. Niente, volevo solo salutare."],
+    night: ["È tardi! I prefetti dormono. Io no.", "Dopo il coprifuoco si gioca meglio. Lo dice Pix, quindi è vero."],
+    nox: ["Chi ha spento le candele? Ah già, sono stato io.", "Al buio sono più bello. Fidati."]
+  };
+  function line(k) {
+    var h = new Date().getHours(), pool = (LINES[k] || LINES.other).slice();
+    if (h >= 23 || h < 6) pool = pool.concat(LINES.night);
+    if (H.classList.contains("inc-nox")) pool = pool.concat(LINES.nox);
+    return pick(pool);
+  }
+
+  /* gli scherzi */
+  var PRANKS = [
+    function ink() {
+      var b = d.createElement("div"); b.className = "i2-pix-ink";
+      b.style.left = (12 + Math.random() * 70) + "vw"; b.style.top = (18 + Math.random() * 55) + "vh";
+      b.innerHTML = '<svg viewBox="0 0 120 120"><path d="M60 14c10 0 12 14 20 16s20-6 24 4-8 14-6 22 14 14 8 22-18 0-24 6-4 20-16 20-10-16-18-18-20 8-26-2 6-16 2-24-16-8-12-18 18-6 24-12 4-16 16-16z"/><circle cx="104" cy="18" r="5"/><circle cx="14" cy="96" r="4"/><circle cx="96" cy="104" r="3"/></svg>';
+      d.body.appendChild(b); setTimeout(function () { b.classList.add("out"); }, 3200); setTimeout(function () { b.remove(); }, 4400);
+      return "Splash! Calamaio rovesciato. Si asciuga da solo, tranquillo. Forse.";
+    },
+    function bomb(x, y) {
+      var b = d.createElement("div"); b.className = "i2-pix-bomb"; b.style.left = x + "px"; b.style.top = y + "px";
+      for (var i = 0; i < 7; i++) { var p = d.createElement("i"); p.style.setProperty("--dx", (Math.random() * 160 - 80) + "px"); p.style.setProperty("--dy", (-40 - Math.random() * 120) + "px"); p.style.animationDelay = (i * 60) + "ms"; b.appendChild(p); }
+      d.body.appendChild(b); setTimeout(function () { b.remove(); }, 2600);
+      return "Caccabomba! Puzza di uova marce e di Pix. Ah-ah!";
+    },
+    function flip() {
+      var h = q("#i2bx h1") || q(".i2-hero h1") || q("h1");
+      if (!h) return "Volevo capovolgere il titolo, ma è scappato.";
+      h.classList.add("i2-pix-flip"); setTimeout(function () { h.classList.remove("i2-pix-flip"); }, 2600);
+      return "Guarda in alto! Ho girato il titolo a testa in giù.";
+    },
+    function bells() {
+      H.classList.add("i2-pix-shake"); setTimeout(function () { H.classList.remove("i2-pix-shake"); }, 900);
+      return "Din don! I sonagli del mio cappello fanno tremare il castello.";
+    }
+  ];
+
+  /* lui */
+  var POP = null, HIDE = null;
+  function build() {
+    if (POP) return POP;
+    POP = d.createElement("div");
+    POP.className = "i2-pix"; POP.setAttribute("role", "status"); POP.setAttribute("aria-live", "polite");
+    POP.innerHTML = '<button type="button" class="i2-pix-me" aria-label="Pix il poltergeist: toccalo">' + FACE + '</button><div class="i2-pix-say"><b>Pix</b><p></p><div class="i2-pix-btns"><button type="button" data-px="go">Fai uno scherzo</button><button type="button" data-px="zzz">Shh, Pix!</button></div></div>';
+    d.body.appendChild(POP);
+    POP.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-px]"), me = e.target.closest(".i2-pix-me");
+      if (b && b.getAttribute("data-px") === "zzz") { var s = st(); s.off = Date.now() + 864e5; save(s); say("Va bene, va bene… dormo. Per un giorno. Poi torno!", 2600); return; }
+      if (me || (b && b.getAttribute("data-px") === "go")) {
+        var r = POP.getBoundingClientRect(), msg = pick(PRANKS)(r.right + 20, r.top + 30);
+        POP.classList.add("is-laugh"); setTimeout(function () { POP.classList.remove("is-laugh"); }, 900);
+        say(msg, 4200);
+      }
+    });
+    return POP;
+  }
+  function say(t, life) {
+    build();
+    q(".i2-pix-say p", POP).textContent = t;
+    POP.classList.add("on");
+    clearTimeout(HIDE);
+    HIDE = setTimeout(function () { POP.classList.remove("on"); }, life || 8000);
+  }
+  I.pix = function (t) { say(t || line(where()), 8000); var s = st(); s.last = Date.now(); save(s); };
+
+  /* gli oggetti nascosti */
+  var OBJ = [
+    ["calzino", "il calzino spaiato di Pix", "M9 3h6v8l4 5a3 3 0 0 1-2.4 4.8H10a5 5 0 0 1-5-5V12z"],
+    ["caccabomba", "una caccabomba inesplosa", "M12 21a7 7 0 1 0 0-14a7 7 0 0 0 0 14zM14 7l2-3M17 3.5l1.5-1M16 6.5l2 .5"],
+    ["piuma", "la piuma rubata al Custode", "M20 4c-8 0-14 6-14 14l-2 2M6 18c5 0 10-3 12-9h-5l4-3"],
+    ["gesso", "un gessetto della McGranitt", "M5 15L15 5l4 4L9 19zM8 12l4 4"],
+    ["sonaglio", "un sonaglio del suo cappello", "M12 5a6 6 0 0 1 6 6v5H6v-5a6 6 0 0 1 6-6zM12 2v3M10 19a2 2 0 0 0 4 0"],
+    ["rana", "una Cioccorana scappata", "M6 14c0-4 3-7 6-7s6 3 6 7-3 5-6 5-6-1-6-5zM9 9a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3zM15 9a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3zM4 18l3-2M20 18l-3-2"],
+    ["chiave", "la chiave sbagliata del Custode", "M8 15a4 4 0 1 1 3.5-6M11 12h10M18 12v3M21 12v2"],
+    ["palloncino", "un palloncino d’acqua", "M12 3c4 0 6 3.5 6 7s-3 7-6 7-6-3.5-6-7 2-7 6-7zM12 17v4"]
+  ];
+  function hideOne() {
+    var spots = qa(".i2-board li.i2-fr, .topic li.post tr.title2.top, .i2-cxc, .i2-pf-pc, .i2-man-cap > header, .i2-trio > *, .i2-man-k").filter(function (x) { return x.offsetParent; });
+    if (!spots.length) return;
+    var s = st(), left = OBJ.filter(function (o) { return !s.found[o[0]]; });
+    if (!left.length) return;
+    var o = pick(left), host = pick(spots), b = d.createElement("button");
+    b.type = "button"; b.className = "i2-pix-obj"; b.title = "Cos’è questo?"; b.setAttribute("aria-label", "Un oggetto nascosto da Pix");
+    b.style.left = (8 + Math.random() * 80) + "%"; b.style.top = (20 + Math.random() * 50) + "%";
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + o[2] + '"/></svg>';
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
+    host.appendChild(b);
+    b.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var s2 = st(); s2.found[o[0]] = Date.now(); save(s2);
+      var n = Object.keys(s2.found).length;
+      b.classList.add("got"); setTimeout(function () { b.remove(); }, 600);
+      var msg = "Hai trovato <b>" + esc(o[1]) + "</b>! " + (n >= OBJ.length ? "Li hai trovati tutti: Pix è offeso, ma ammirato." : "Ne hai trovati " + n + " su " + OBJ.length + ".");
+      if (I.gufo) I.gufo({ k: "pix", label: "Pix ha perso qualcosa", html: msg, life: 9000 });
+      else say(msg.replace(/<[^>]+>/g, ""), 6000);
+    });
+  }
+
+  function start() {
+    if (q("#inc-gate") || !q(".menuwrap > ul > li:first-child a[class*=\"user\"]")) return;
+    var k = where(), s = st();
+    /* gli oggetti nascosti, ogni tanto */
+    if (!asleep() && Math.random() < 0.16) setTimeout(hideOne, 2500);
+    if (asleep()) return;
+    if (k === "error") { setTimeout(function () { I.pix(); }, 900); return; }
+    /* al massimo una comparsa ogni quattro minuti, e non sempre */
+    if (Date.now() - (s.last || 0) > 4 * 60e3 && Math.random() < 0.55) setTimeout(function () { if (!d.hidden && !asleep()) I.pix(); }, 18000 + Math.random() * 22000);
+    /* chi scrive «pix» lo chiama */
+    var buf = "";
+    d.addEventListener("keydown", function (e) {
+      if (e.target.closest && e.target.closest("input, textarea, [contenteditable]")) return;
+      buf = (buf + String(e.key || "").toLowerCase()).slice(-3);
+      if (buf === "pix") { if (asleep()) { var s3 = st(); s3.off = 0; save(s3); } I.pix("Mi hai chiamato? Eccomi! Chi chiama Pix, si prende Pix."); }
+    });
+  }
+  if (CALM) PRANKS.splice(2, 2);
+  if (d.readyState === "complete") setTimeout(start, 400); else addEventListener("load", function () { setTimeout(start, 400); });
+  I.pixState = st; I.pixObjects = OBJ;
 })();
 
 /* =====================================================================
