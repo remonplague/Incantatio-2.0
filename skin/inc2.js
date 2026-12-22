@@ -782,6 +782,7 @@
     var h1 = q(".topic table.mback h1") || q(".topic .mback_center h1"), ds = q(".topic table.mback .mdesc") || q(".topic .mback_center .desc");
     var title = txt(h1) || (d.title.lastIndexOf(" - ") > 0 ? d.title.slice(0, d.title.lastIndexOf(" - ")) : d.title);
     var b = band({ crumbs: crumbs(f, true), title: title, lead: txt(ds), art: game ? ART_GAME : sheets ? ART_SHEET : ART_OFF, cls: "is-topic" + (game ? " is-game" : "") });
+    if (game && I.i2place) { try { I.i2place(b, f, N[f] || "", true); } catch (e) {} }
     var views = (txt(q(".topic span.views")).match(/\d[\d.]*/) || [""])[0];
 
     /* la barra: torna, rispondi, segui, pagine */
@@ -1016,7 +1017,8 @@
     if (f && N[f]) cr.push('<a href="/?f=' + esc(f) + '">' + esc(N[f]) + "</a>");
     if (t && topicName) cr.push('<a href="/?t=' + esc(t) + '">' + esc(topicName) + "</a>");
     B.classList.add("i2-svc", "i2-svc-" + act);
-    band({ crumbs: cr.join("<i>›</i>"), title: o.title, lead: o.lead, art: o.art, cls: "is-svc" });
+    var sb = band({ crumbs: cr.join("<i>›</i>"), title: o.title, lead: o.lead, art: o.art, cls: "is-svc" });
+    if (act === "post" && U.isGame && U.isGame(f) && I.i2place) { try { I.i2place(sb, f, N[f] || ""); } catch (e) {} }
     qa(".container > ul.nav").forEach(hide);
     /* il modulo di scrittura come la risposta rapida */
     var send = q(".container > .send");
@@ -3730,10 +3732,16 @@
 
   /* ---------- dentro una sezione di gioco ---------- */
   var HERE = {}, HERE_T = null;
-  I.i2place = function (band, f, name) {
+  I.i2place = function (band, f, name, bare) {
     if (!band || band.classList.contains("has-place")) return;
     var P = (I.PLACES || {})[f]; if (!P) return;
     var w = weather(f, name), td = tod(), t = today(), mo = I.u && I.u.moon ? I.u.moon(new Date()) : null;
+    if (bare) {
+      /* nelle giocate: solo la foto del luogo, il tempo lo decide chi scrive */
+      band.classList.add("has-place", "is-bare");
+      band.insertAdjacentHTML("afterbegin", '<div class="i2-place" aria-hidden="true"><div class="ph" style="background-image:url(\'' + esc(ph(P[1])) + '\')"></div><div class="vg"></div></div>');
+      return;
+    }
     band.classList.add("has-place", "wx-" + w.k, "tod-" + td[0]);
     if (w.inside) band.classList.add("is-inside");
     band.insertAdjacentHTML("afterbegin", '<div class="i2-place" aria-hidden="true"><div class="ph" style="background-image:url(\'' + esc(ph(P[1])) + '\')"></div><div class="wx"></div><div class="vg"></div></div>');
@@ -7235,6 +7243,8 @@
   function init() {
     if (I.ready) return;
     I.ready = true;
+    /* le pagine di errore arrivano come «board»: non sono la prima pagina */
+    if (d.body.id === "board" && /(^|\s)error(\s|$)/.test(d.body.className)) d.body.id = "errore";
     I.PZ = false;
     H.classList.add("inc-skin", "pz");
     if (!H.classList.contains("inc-lumos")) H.classList.add("inc-nox");

@@ -3339,3 +3339,7 @@ html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > 
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .bb h3, html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .bb h3.web { text-align: left !important; }
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .bb dl.subs { justify-content: flex-start; }
 html.inc-skin body#board .i2-board > li.i2-cat.i2-atlas .big_list > li[id^=f] > .yy .i2-cnt { text-align: left !important; }
+html.inc-skin .i2-bx.has-place.is-bare { min-height: 340px; }
+html.inc-skin .i2-bx.has-place.is-bare .i2-place .ph { filter: grayscale(1) sepia(.28) contrast(1.08) brightness(.5); }
+html.inc-skin .i2-bx.has-place.is-svc { min-height: 320px; }
+html.inc-skin body.i2-svc .inc-cp-h { display: none !important; }
