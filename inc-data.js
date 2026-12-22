@@ -584,10 +584,10 @@ window.INC_DATA = window.INC_DATA || {};
       ["Bacchetta dal nucleo raro", 40, "wand", "Un nucleo che Olivander non usa: crine di Thestral, piuma di Ippogrifo, scaglia di Runespoor. Si descrive con lo staff.", "Una volta per giocata, +1 dado su un incantesimo della tua disciplina."],
       ["Animale magico insolito", 35, "claw", "Un Crup, un Puffskein parlante, un Kneazle mezzosangue: un compagno che non si compra all'Emporio.", "Ha un suo piccolo potere, deciso con lo staff."],
       ["Dono raro", 60, "star", "Metamorfomagia, Rettilofonia, un lampo di Veggenza: uno dei doni della pagina Razze e doni.", "Va approvato dallo staff e scritto nella scheda."],
-      ["Un personaggio in più", 50, "gender", "Un posto nel registro per un nuovo personaggio, oltre a quelli che hai già.", "Si usa quando scrivi la scheda nuova."],
-      ["Cambio di prestavolto", 15, "frame", "Il tuo personaggio cambia volto: nuovo prestavolto, nuove immagini.", "Lo staff aggiorna il registro dei prestavolti."],
-      ["Oggetto di famiglia", 25, "box", "Un cimelio con una storia: un orologio che si ferma prima delle disgrazie, un anello che scalda.", "Un piccolo effetto concordato con lo staff, una volta per giocata."],
-      ["Una scena con lo staff", 30, "chat", "Lo staff gioca con te una scena tutta tua: un incontro, un segreto, una porta che si apre.", "Si prenota nel registro dei Boccini."],
+      ["Un personaggio in più", 50, "being", "Un posto nel registro per un nuovo personaggio, oltre a quelli che hai già.", "Si usa quando scrivi la scheda nuova."],
+      ["Cambio di prestavolto", 15, "card", "Il tuo personaggio cambia volto: nuovo prestavolto, nuove immagini.", "Lo staff aggiorna il registro dei prestavolti."],
+      ["Oggetto di famiglia", 25, "vault", "Un cimelio con una storia: un orologio che si ferma prima delle disgrazie, un anello che scalda.", "Un piccolo effetto concordato con lo staff, una volta per giocata."],
+      ["Una scena con lo staff", 30, "dice", "Lo staff gioca con te una scena tutta tua: un incontro, un segreto, una porta che si apre.", "Si prenota nel registro dei Boccini."],
       ["Ritorno dal Cimitero", 80, "ghost", "Un personaggio dato per morto torna. Come, lo decidete insieme.", "Solo con l'accordo dello staff e una buona storia."]
     ],
     traguardi: [
@@ -601,4 +601,32 @@ window.INC_DATA = window.INC_DATA || {};
       ["pix", "Il terrore di Pix", "tutti gli oggetti nascosti da Pix ritrovati", 20]
     ]
   };
+})();
+
+/* ---- Incantatio 2.0: i lavori degli adulti ----
+   [nome, dove (sezione), stipendio al mese in Galeoni, requisiti, nel gioco, parole per riconoscerlo nel campo Occupazione] */
+(function () {
+  var D = window.INC_DATA;
+  D.LAVORI = [
+    ["Auror", "65123537", 45, "Tre anni di addestramento; Difesa ed Incantesimi Eccezionale ai M.A.G.O.", "+1 dado a Rintracciare e Duellare nelle indagini ufficiali; può chiedere un mandato allo staff.", "auror"],
+    ["Cadetto Auror", "65123537", 25, "Ammesso all'addestramento dopo i M.A.G.O.", "Accompagna gli Auror nelle missioni; ogni missione conclusa vale una lezione di Difesa.", "cadetto"],
+    ["Obliviatore", "65123351", 30, "Incantesimi Oltre ogni previsione", "Accesso alle scene nel mondo babbano dopo un incidente magico.", "obliviator"],
+    ["Indicibile dell'Ufficio Misteri", "65123538", 50, "Su invito; nessuno sa bene quali", "Non può parlare del suo lavoro: +1 dado a Imporsi quando qualcuno ci prova.", "indicibil|ufficio misteri"],
+    ["Apprendista all'Ufficio Misteri", "65123538", 22, "Su invito, dopo i M.A.G.O.", "Accesso al livello nove accompagnato; vede cose che non dovrebbe.", "apprendista all.ufficio misteri"],
+    ["Avvocato davanti al Wizengamot", "65123536", 60, "Studi di legge magica e una buona reputazione", "+1 dado a Convincere nelle udienze; onorari pagati dai clienti.", "avvocat|wizengamot"],
+    ["Impiegato del Ministero", "65123346", 24, "I M.A.G.O. e molta pazienza", "Conosce i corridoi: +1 dado a Frequentare al Ministero.", "ministero|impiegat|ufficio"],
+    ["Regolazione delle Creature Magiche", "65123346", 28, "Cura delle Creature Magiche Oltre ogni previsione", "Licenze e permessi per le creature; +1 dado a Imporsi con le creature pericolose.", "creature magiche|regolazione"],
+    ["Insegnante a Hogwarts", "65123519", 40, "Scelto dal Preside; Eccezionale nella sua materia", "Apre le lezioni nella sua materia e toglie (o dà) punti alle Case.", "insegnant|professor|docente"],
+    ["Guardiacaccia di Hogwarts", "65123529", 20, "Le creature lo conoscono, il Preside si fida", "Accesso alla Foresta Proibita e alle creature della scuola.", "guardiacacc"],
+    ["Guaritore del San Mungo", "65123347", 42, "Pozioni, Erbologia, Incantesimi e Trasfigurazione Eccezionale", "Cura le ferite in gioco: toglie una ferita a fine scena a chi assiste.", "guaritor|san mungo|infermier"],
+    ["Spezzaincantesimi della Gringott", "65123534", 55, "Aritmanzia e Antiche Rune; il coraggio di entrare nelle tombe", "Missioni all'estero; +1 dado a Scardinare sulle protezioni antiche.", "spezzaincantesim|gringott"],
+    ["Impiegato della Gringott", "65123534", 22, "Saper contare. Saper tacere.", "Vede i movimenti delle camere blindate, se nessun folletto guarda.", "banca|cassier"],
+    ["Assistente dello Speziale", "65123535", 18, "Pozioni Oltre ogni previsione", "Sconto di un terzo sugli ingredienti; può vendere pozioni ai personaggi.", "speziale"],
+    ["Bottegaio a Diagon Alley", "65123535", 16, "Nessuno, solo voglia di lavorare", "Sconto di un quarto nella propria bottega; sente tutti i pettegolezzi della via.", "bottega|commess|negozio|olivander|mcclan|ghirigoro|fortebraccio"],
+    ["Locandiere del Paiolo Magico", "65123343", 18, "Una buona memoria per i volti", "Una stanza sempre libera; sa chi entra e chi esce da Diagon Alley.", "paiolo|locand|oste"],
+    ["Bottegaio a Hogsmeade", "65123532", 14, "Nessuno", "Gli studenti lo adorano: +1 dado a Frequentare con loro.", "hogsmeade|mielandia|zonko|tre manici|rosmerta|testa di porco"],
+    ["Giornalista della Gazzetta del Profeta", "65116940", 26, "Una penna veloce e pochi scrupoli", "Può proporre un articolo per la Gazzetta ogni mese.", "giornalist|gazzetta|reporter|fotograf"],
+    ["Giocatore di Quidditch", "65123527", 60, "Un provino con una squadra della Lega", "+1 dado a Destreggiarsi in volo; è famoso, e non sempre è un bene.", "quidditch|cercator|battitor|portier|cacciator"],
+    ["Allevatore di draghi", "65123353", 35, "Cura delle Creature Magiche Eccezionale", "Lunghi mesi in Romania; +1 dado con i draghi e le creature di fuoco.", "drag"]
+  ];
 })();
