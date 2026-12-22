@@ -1269,7 +1269,11 @@
     list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
     shield: "M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z",
     chat: "M4 5h16v11H9.5L5 20v-4H4z",
-    wand: "M4 20L15 9M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12.5 3.5v1.5M11.75 4.25h1.5"
+    wand: "M4 20L15 9M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12.5 3.5v1.5M11.75 4.25h1.5",
+    find: "M10.5 4.5a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM15 15l5 5",
+    folder: "M3 6h6l2 2h10v11H3z",
+    box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
+    note: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7zM7 3v18M10.5 8h5M10.5 12h5M10.5 16h3"
   };
   function svg(k, cls) {
     return '<svg class="' + (cls || "ic") + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (P[k] || P.wand) + '"/></svg>';
@@ -1371,7 +1375,8 @@
   }
 
   /* ---------- la Gufiera: il messenger come finestra ---------- */
-  function gufiera(a) {
+  var OWLK = [[/invia|scrivi|nuovo/i, "quill", "Scrivi un gufo", "a un giocatore o allo staff"], [/visualizza|arrivo|leggi/i, "owl", "Posta in arrivo", ""], [/cartelle/i, "folder", "Le cartelle", "ordina le lettere"], [/archivi/i, "box", "L’archivio", "le lettere vecchie"], [/rubrica/i, "people", "La rubrica", "i tuoi contatti"], [/blocco note/i, "note", "Il taccuino", "appunti solo tuoi"]];
+  function gufiera(a, sub) {
     ensure(); BOXK = "owl"; LAST = a || null; PROXY.length = 0;
     BOX.setAttribute("aria-label", "La Gufiera");
     var inbox = (a && a.href) || "https://msg.forumfree.it/?act=Msg&CODE=01&c=1089982";
@@ -1382,10 +1387,18 @@
       '<header class="i2-acct-h"><span class="av is-ico">' + svg("owl") + "</span>" +
       '<div class="who"><small>Incantatio · La Gufiera</small><h2>I tuoi gufi</h2><p class="line">' + (n ? (n === 1 ? "Un gufo ti aspetta alla finestra: hai una lettera da leggere." : "Alla finestra ci sono " + n + " gufi con lettere per te.") : "Nessun gufo alla finestra. Le lettere arrivano e restano tra voi.") + "</p></div>" +
       '<button type="button" class="x" data-i2ax aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>' +
-      '<div class="i2-acct-b"><section><h3>La posta</h3><div class="g g3">' +
-      t("owl", "Posta in arrivo", inbox, n ? n + (n === 1 ? " lettera nuova" : " lettere nuove") : "tutto letto") +
-      t("quill", "Scrivi un gufo", "/?act=Msg&CODE=4", "a un giocatore o allo staff") +
-      t("people", "L’albo degli iscritti", "/?act=Members", "trova a chi scrivere") +
+      '<div class="i2-acct-b"><section><h3>La posta</h3><div class="g g3">' + (function () {
+        var links = sub ? qa("a", sub) : [], out = [];
+        links.forEach(function (x) {
+          var tx = txt(x), h = x.getAttribute("href") || "", k = null;
+          OWLK.forEach(function (r) { if (!k && r[0].test(tx)) k = r; });
+          if (!k) k = [null, "owl", tx, ""];
+          var s2 = k[1] === "owl" ? (n ? n + (n === 1 ? " lettera nuova" : " lettere nuove") : "tutto letto") : k[3];
+          out.push(t(k[1], k[2], h, s2));
+        });
+        if (!out.length) { out.push(t("owl", "Posta in arrivo", inbox, n ? n + " nuove" : "tutto letto")); out.push(t("quill", "Scrivi un gufo", "/?act=Msg&CODE=4", "a un giocatore o allo staff")); }
+        return out.join("");
+      })() +
       '</div></section><section class="i2-owl-pg"><h3>Manda un gufo a un personaggio</h3><label class="i2-owl-q">' + svg("find") + '<input type="search" placeholder="Cerca un personaggio o un giocatore…" aria-label="Cerca"></label><div class="i2-owl-list"><p class="i2-empty">Si chiamano i gufi…</p></div></section></div>' +
       '<footer class="i2-acct-f"><span>Il gufo va al giocatore: nel messaggio, scrivi a quale personaggio è indirizzato.</span></footer>' +
       '<svg class="wm" viewBox="0 0 24 24" aria-hidden="true"><path d="' + P.owl + '"/></svg></div>';

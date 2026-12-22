@@ -1679,7 +1679,7 @@ html.inc-skin body > .footer [class$="-element"]:hover [class$="-image"]::after 
 html.inc-skin .footer_links br { display: none !important; }
 html.inc-skin .footer_links b { font-weight: 400 !important; }
 html.inc-skin .footer_links strong { font-weight: 400 !important; }
-html.inc-skin.inc-skin:not(.inc-locked) body { overflow: visible !important; }
+html.inc-skin.inc-skin:not(.inc-locked) body { overflow-x: hidden !important; overflow-y: visible !important; }
 @keyframes i2menupop { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes i2errowl { to { transform: translate(calc(100vw + 220px), -60px); } }
 @media (max-width: 880px) {
@@ -2488,3 +2488,9 @@ html.inc-skin .i2-ntf-turns img, html.inc-skin .i2-ntf-turns .i2-dot { display: 
 html.inc-skin .i2-ntf-turns b { display: block; color: var(--ink) !important; font: 600 16px/1.2 var(--f-body); }
 html.inc-skin .i2-ntf-turns small { color: var(--ink3); font: italic 400 13.5px/1.2 var(--f-it); }
 html.inc-skin .i2-ntf-turns em { color: #8e201c; font: 400 11px/1 var(--f-label); font-style: normal; letter-spacing: .2em; text-transform: uppercase; }
+
+/* il margine automatico di ForumFree sui div non deve centrare le righe delle nuove pagine */
+html.inc-skin :where(.i2-man-page, .i2-acct, .i2-gufi, .i2-card, .i2-ntf) div { margin-left: 0; margin-right: 0; }
+html.inc-skin .i2-cx-f, html.inc-skin .i2-cx-q, html.inc-skin .i2-cx-els, html.inc-skin .i2-cx-grid, html.inc-skin .i2-man-rules, html.inc-skin .i2-man-kinds, html.inc-skin .i2-man-find, html.inc-skin .i2-shops { margin-left: 0 !important; margin-right: 0 !important; }
+html.inc-skin .i2-ntf #notifications-modal { margin-top: 76px !important; margin-bottom: 20px !important; max-height: calc(100vh - 100px); }
+html.inc-skin .i2-ntf #notifications-modal .scroll-wrapper, html.inc-skin .i2-ntf #notifications-box { max-height: calc(100vh - 400px) !important; }
