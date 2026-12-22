@@ -1135,6 +1135,7 @@
     out.owl = +((txt(m).match(/\d+/) || [0])[0]);
     var nw = qa("ul.stats a", doc).filter(function (x) { return /act=Profile/.test(x.getAttribute("href") || "") && !x.closest("ol.users"); }).pop();
     out.last = nw ? txt(nw) : "";
+    out.on = qa("ul.stats ol.users li a", doc).map(function (x) { return { n: txt(x), mid: ((x.getAttribute("href") || "").match(/MID=(\d+)/) || [])[1] || "", staff: /amministrat|moderat|founder|gruppo1\b/.test(x.className || "") }; });
     return out;
   }
 
@@ -1828,6 +1829,151 @@
     }
     linkify();
   };
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · LA MAPPA DEL CASTELLO
+   «Chi c'è al castello» diventa una mappa di pergamena: chi è online
+   cammina per i corridoi come impronte con il nome sul cartiglio, le
+   stanze portano i numeri del registro. Si svela con la formula e si
+   richiude con «Fatto il misfatto». Solo SVG e CSS: niente immagini,
+   e le animazioni si fermano quando la mappa non si vede.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function txt(e) { return e ? String(e.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+  function ls(k, v) { try { if (arguments.length > 1) localStorage.setItem(k, JSON.stringify(v)); else return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  var KEY = "inc2:mappa";
+  var HC = { grifondoro: "#8b2a22", serpeverde: "#24573f", corvonero: "#2b4a80", tassorosso: "#c0952f" };
+
+  /* i corridoi dove si cammina (coordinate della mappa, 1200 x 460) */
+  var PATHS = [
+    "M70 250 H1130",
+    "M600 440 V250 H1130 V330",
+    "M395 250 V120 H160",
+    "M805 250 V130 H1000",
+    "M600 440 V250 H70 V330",
+    "M395 250 V350 H230",
+    "M805 250 V360 H960",
+    "M1130 250 H600 V120"
+  ];
+  function rooms() {
+    return '' +
+      /* le mura */
+      '<path class="w" d="M40 40 H1160 V420 H660 V445 H540 V420 H40 Z"/>' +
+      '<circle class="w" cx="40" cy="40" r="22"/><circle class="w" cx="1160" cy="40" r="22"/><circle class="w" cx="40" cy="420" r="22"/><circle class="w" cx="1160" cy="420" r="22"/>' +
+      /* il corridoio grande */
+      '<path class="c" d="M62 232 H1138 M62 268 H578 M622 268 H1138"/>' +
+      '<path class="c" d="M377 232 V60 M413 232 V60 M787 232 V60 M823 232 V60 M578 268 V420 M622 268 V420 M377 268 V420 M413 268 V420 M787 268 V420 M823 268 V420"/>' +
+      /* le stanze */
+      '<g class="r" data-r="bib"><path class="w" d="M80 66 H360 V214 H80 Z M96 82 V198 M120 82 V198 M144 82 V198"/><text class="rn" x="220" y="96">Biblioteca</text><text class="rv" x="220" y="152" data-v="posts">—</text><text class="rk" x="220" y="176">messaggi scritti</text></g>' +
+      '<g class="r" data-r="sala"><path class="w" d="M430 66 H770 V214 H430 Z M460 100 H740 M460 180 H740"/><text class="rn" x="600" y="92">Sala Grande</text><text class="rv" x="600" y="148" data-v="pg">—</text><text class="rk" x="600" y="172">personaggi al castello</text></g>' +
+      '<g class="r" data-r="torre"><circle class="w" cx="1010" cy="140" r="78"/><circle class="w" cx="1010" cy="140" r="58" stroke-dasharray="3 6"/><text class="rn" x="1010" y="104">Torre di Astronomia</text><text class="rv" x="1010" y="150" data-v="games">—</text><text class="rk" x="1010" y="172">giocate aperte</text></g>' +
+      '<g class="r" data-r="trofei"><path class="w" d="M80 286 H360 V404 H80 Z"/><path class="w" d="M108 304 l10 -10 10 10 M240 304 l10 -10 10 10" /><text class="rn" x="220" y="312">Sala dei Trofei</text><text class="rv" x="220" y="362" data-v="rec">—</text><text class="rk" x="220" y="384">il record di presenze</text></g>' +
+      '<g class="r" data-r="sott"><path class="w" d="M440 286 H560 V404 H440 Z M640 286 H760 V404 H640 Z"/><path class="w" d="M452 300 h96 M452 316 h96 M452 332 h96 M652 300 h96 M652 316 h96 M652 332 h96" stroke-dasharray="2 5"/><text class="rn" x="500" y="372">Sotterranei</text><text class="rn" x="700" y="372">Cucine</text></g>' +
+      '<g class="r" data-r="gufi"><path class="w" d="M840 286 H1120 V404 H840 Z M980 286 V404"/><text class="rn" x="910" y="314">Guferia</text><text class="rk" x="910" y="352" data-v="owl">gufi alla finestra</text><text class="rn" x="1050" y="314">Portone</text><text class="rk" x="1050" y="352" data-v="last">—</text></g>' +
+      /* la rosa e il titolo */
+      '<g class="ro" transform="translate(600 238)"><circle r="2"/></g>';
+  }
+  function feet() { return '<path d="M-5 -3.2 C-2 -5.2 4 -4.6 5.4 -1.6 C6.2 .4 5 2.4 2.4 2.6 L-1.4 2.8 C-4.6 3 -6.6 -.8 -5 -3.2 Z"/><circle cx="-8.4" cy="-.2" r="2"/>'; }
+  function walker(u, i) {
+    var p = PATHS[i % PATHS.length], dur = 34 + (i * 7) % 19, col = u.staff ? "#a67c2e" : u.h ? HC[u.h] : "#4a3423", off = -((i * 11) % dur);
+    var steps = "";
+    for (var k = 0; k < 5; k++) {
+      var side = k % 2 ? 5 : -5, b = off - k * 0.55;
+      steps += '<g class="ft" style="--o:' + (1 - k * 0.18) + '"><g transform="translate(0 ' + side + ') scale(' + (k % 2 ? "1 -1" : "1 1") + ')">' + feet() + '</g><animateMotion dur="' + dur + 's" begin="' + b + 's" repeatCount="indefinite" rotate="auto" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear" path="' + p + '"/></g>';
+    }
+    var w = Math.max(54, Math.round(u.n.length * 7.6 + 26));
+    var tag = '<g class="tg"><a href="/?act=Profile&amp;MID=' + esc(u.mid) + '"><path class="bn" style="--bc:' + col + '" d="M' + (-w / 2) + ' -32 H' + (w / 2) + ' l-6 9 6 9 H' + (-w / 2) + ' l6 -9 Z"/><text y="-19">' + esc(u.n) + "</text></a>" +
+      '<animateMotion dur="' + dur + 's" begin="' + off + 's" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear" path="' + p + '"/></g>';
+    return '<g class="wk" style="--wc:' + col + '">' + steps + tag + "</g>";
+  }
+
+  var MAP = null, SVG = null, IO = null;
+  function online() {
+    var l = qa("ul.stats ol.users li a").map(function (x) { return { n: txt(x), mid: ((x.getAttribute("href") || "").match(/MID=(\d+)/) || [])[1] || "", staff: /amministrat|moderat|founder|gruppo1\b/.test(x.className || "") }; });
+    if (!l.length) { var g = ls("inc2:gufi"); if (g && g.on && Date.now() - (g.at || 0) < 15 * 60e3) l = g.on; }
+    if (!l.length) { var me = q(".menuwrap > ul > li:first-child a[class*=\"user\"]"); if (me) l = [{ n: txt(q(".nick", me)) || "Tu", mid: (String(me.className).match(/user(\d+)/) || [])[1] || "", staff: /\badmin\b/.test(d.body.className) }]; }
+    var seen = {};
+    return l.filter(function (u) { if (!u.n || seen[u.n]) return false; seen[u.n] = 1; return true; }).slice(0, 12);
+  }
+  function numbers() {
+    var n = function (id) { return txt(q(id)).replace(/[^\d.]/g, "") || "—"; };
+    return { pg: n("#i2spg"), posts: n("#i2spo"), games: n("#i2sto"), rec: n("#i2srec"), last: txt(q("#i2slast")) };
+  }
+  function fill() {
+    if (!SVG) return;
+    var N = numbers();
+    qa("[data-v]", SVG).forEach(function (t) {
+      var k = t.getAttribute("data-v");
+      if (k === "last") { var m = N.last.match(/(?:arrivo|arrivato|arrivata)[^è]*è\s+([^,.]+)/i); t.textContent = m ? "ultimo arrivo: " + m[1].trim() : "il portone è aperto"; return; }
+      if (k === "owl") { var b = q(".menuwrap a[href*=\"act=Msg\"] .i2b"); t.textContent = b ? txt(b) + " gufi alla finestra" : "nessun gufo in arrivo"; return; }
+      t.textContent = N[k] || "—";
+    });
+  }
+  function walkers() {
+    var host = q(".i2-map-w", MAP); if (!host) return;
+    var l = online();
+    var houses = {};
+    var go = function () {
+      host.innerHTML = l.map(function (u, i) { u.h = houses[u.mid] || ""; return walker(u, i); }).join("");
+      var who = q(".i2-map-who", MAP);
+      if (who) who.innerHTML = '<span class="k">Al castello adesso</span>' + l.map(function (u) { return '<a href="/?act=Profile&amp;MID=' + esc(u.mid) + '" style="--h:' + (u.staff ? "#c2a467" : u.h ? HC[u.h] : "#86745f") + '">' + esc(u.n) + "</a>"; }).join("") + (l.length ? "" : '<span class="e">i corridoi sono vuoti, per ora</span>');
+    };
+    if (I.d && I.d.chars) I.d.chars().then(function (cs) { (cs || []).forEach(function (c) { var k = String(c.casa || "").toLowerCase(); if (c.mid && HC[k] && !houses[c.mid]) houses[c.mid] = k; }); go(); }).catch(go); else go();
+  }
+  function reveal(on, quick) {
+    if (!MAP) return;
+    MAP.classList.toggle("is-on", on);
+    MAP.classList.toggle("is-quick", !!quick);
+    ls(KEY, on ? 1 : 0);
+    if (on) { fill(); walkers(); }
+  }
+  function build() {
+    var st = q("#i2st .i2w") || q("#i2st");
+    if (!st || q(".i2-map", st)) return;
+    MAP = d.createElement("div");
+    MAP.className = "i2-map";
+    MAP.innerHTML =
+      '<div class="i2-map-hd"><span class="i2-sc">Chi c’è al castello</span><h3>La Mappa del castello</h3><button type="button" class="i2-map-off" data-mx>Fatto il misfatto</button></div>' +
+      '<div class="i2-map-p">' +
+      '<svg class="i2-map-s" viewBox="0 0 1200 460" role="img" aria-label="Mappa del castello: chi è online e i numeri del registro">' + '<g class="i2-map-ink">' + rooms() + '</g><g class="i2-map-w"></g></svg>' +
+      '<div class="i2-map-veil"><button type="button" class="i2-map-on" data-mo><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L15 9M17 3v3M15.5 4.5h3M20 8v2M19 9h2"/></svg><span>Giuro solennemente di non avere buone intenzioni</span></button><small>tocca la pergamena con la bacchetta</small></div>' +
+      "</div>" +
+      '<div class="i2-map-who"></div>';
+    st.insertBefore(MAP, st.firstChild);
+    SVG = q("svg.i2-map-s", MAP);
+    d.body.classList.add("i2-has-map");
+    /* le stanze portano dove dicono */
+    var LINK = { bib: "/?pag=compendio", sala: "/?f=65123333", torre: "/?f=65123518", gufi: null };
+    qa(".r", SVG).forEach(function (r) {
+      var k = r.getAttribute("data-r");
+      if (k === "gufi") { r.addEventListener("click", function () { var a = q(".menuwrap a[href*=\"act=Msg\"]"); if (a && I.i2gufiera) I.i2gufiera(a, q(":scope > ul", a.parentNode)); }); r.classList.add("is-link"); return; }
+      if (LINK[k]) { r.addEventListener("click", function () { location.assign(LINK[k]); }); r.classList.add("is-link"); }
+    });
+    MAP.addEventListener("click", function (e) {
+      if (e.target.closest("[data-mo]")) reveal(true, false);
+      else if (e.target.closest("[data-mx]")) reveal(false, false);
+    });
+    /* i numeri arrivano dopo: si aggiornano da soli */
+    var mo = new MutationObserver(function () { fill(); });
+    ["#i2spg", "#i2spo", "#i2sto", "#i2srec", "#i2slast"].forEach(function (s) { var e = q(s); if (e) mo.observe(e, { childList: true, characterData: true, subtree: true }); });
+    /* ferma le animazioni quando la mappa non si vede */
+    if ("IntersectionObserver" in window) {
+      IO = new IntersectionObserver(function (es) { es.forEach(function (en) { try { if (en.isIntersecting) SVG.unpauseAnimations(); else SVG.pauseAnimations(); } catch (x) {} MAP.classList.toggle("is-away", !en.isIntersecting); }); });
+      IO.observe(MAP);
+    }
+    if (ls(KEY) === 1) reveal(true, true); else { fill(); walkers(); }
+    /* ogni minuto i gufi espressi aggiornano chi c'è */
+    setInterval(function () { if (MAP.classList.contains("is-on") && !d.hidden) walkers(); }, 65e3);
+  }
+  I.i2mappa = build;
+  function start() { setTimeout(build, 50); }
+  if (d.readyState === "complete") start(); else addEventListener("load", start);
 })();
 
 /* =====================================================================
