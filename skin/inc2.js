@@ -1312,11 +1312,27 @@
     return { list: out.filter(function (g) { return g.items.length; }), logout: logout };
   }
 
-  var BOX = null, LAST = null, PROXY = [];
+  var BOX = null, LAST = null, PROXY = [], BOXK = "";
   function close() {
     if (!BOX) return;
     BOX.classList.remove("on");
     if (LAST && LAST.focus) try { LAST.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function ensure() {
+    if (BOX) return BOX;
+    BOX = d.createElement("div");
+    BOX.className = "i2-acct";
+    BOX.setAttribute("role", "dialog"); BOX.setAttribute("aria-modal", "true"); BOX.setAttribute("aria-label", "Il mio account");
+    d.body.appendChild(BOX);
+    BOX.addEventListener("click", function (e) {
+      if (e.target === BOX || e.target.closest("[data-i2ax]")) { e.preventDefault(); close(); return; }
+      var pg = e.target.closest("[data-i2pg]");
+      if (pg && I.i2dossier && BOXK === "acct") { e.preventDefault(); close(); I.i2dossier(pg.getAttribute("data-i2pg")); return; }
+      var t = e.target.closest("a[data-i2proxy]");
+      if (t) { var i = +t.getAttribute("data-i2proxy"), it = PROXY[i]; if (it && it.el && (!it.href || /^#|^javascript:/i.test(it.href))) { e.preventDefault(); close(); it.el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); } }
+    });
+    d.addEventListener("keydown", function (e) { if (e.key === "Escape" && BOX && BOX.classList.contains("on")) close(); });
+    return BOX;
   }
   function open(sub, a) {
     if (!sub) return;
@@ -1325,20 +1341,8 @@
     var me = q(".menuwrap > ul > li:first-child") || d;
     var av = q(".avatar img", me), nick = txt(q(".nick", me)) || "Il mio account";
     var src = av ? av.getAttribute("src") || "" : "";
-    if (!BOX) {
-      BOX = d.createElement("div");
-      BOX.className = "i2-acct";
-      BOX.setAttribute("role", "dialog"); BOX.setAttribute("aria-modal", "true"); BOX.setAttribute("aria-label", "Il mio account");
-      d.body.appendChild(BOX);
-      BOX.addEventListener("click", function (e) {
-        if (e.target === BOX || e.target.closest("[data-i2ax]")) { e.preventDefault(); close(); return; }
-        var pg = e.target.closest("[data-i2pg]");
-        if (pg && I.i2dossier) { e.preventDefault(); close(); I.i2dossier(pg.getAttribute("data-i2pg")); return; }
-        var t = e.target.closest("a[data-i2proxy]");
-        if (t) { var i = +t.getAttribute("data-i2proxy"), it = PROXY[i]; if (it && it.el && (!it.href || /^#|^javascript:/i.test(it.href))) { e.preventDefault(); close(); it.el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); } }
-      });
-      d.addEventListener("keydown", function (e) { if (e.key === "Escape" && BOX && BOX.classList.contains("on")) close(); });
-    }
+    BOXK = "acct";
+    ensure();
     PROXY.length = 0;
     function tile(it) {
       var i = PROXY.push(it) - 1;
@@ -1365,6 +1369,71 @@
     }).catch(function () {});
     requestAnimationFrame(function () { BOX.classList.add("on"); var f = q(".i2-at", BOX); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} });
   }
+
+  /* ---------- la Gufiera: il messenger come finestra ---------- */
+  function gufiera(a) {
+    ensure(); BOXK = "owl"; LAST = a || null; PROXY.length = 0;
+    BOX.setAttribute("aria-label", "La Gufiera");
+    var inbox = (a && a.href) || "https://msg.forumfree.it/?act=Msg&CODE=01&c=1089982";
+    var n = +(txt(q(".i2b", a || d)) || 0) || 0;
+    var me = I.u && I.u.myId ? String(I.u.myId() || "") : "";
+    function t(k, label, href, sub2) { return '<a class="i2-at" href="' + esc(href) + '"><span class="o">' + svg(k) + "</span><b>" + esc(label) + (sub2 ? "<small>" + esc(sub2) + "</small>" : "") + "</b></a>"; }
+    BOX.innerHTML = '<div class="i2-acct-c is-owl">' +
+      '<header class="i2-acct-h"><span class="av is-ico">' + svg("owl") + "</span>" +
+      '<div class="who"><small>Incantatio · La Gufiera</small><h2>I tuoi gufi</h2><p class="line">' + (n ? (n === 1 ? "Un gufo ti aspetta alla finestra: hai una lettera da leggere." : "Alla finestra ci sono " + n + " gufi con lettere per te.") : "Nessun gufo alla finestra. Le lettere arrivano e restano tra voi.") + "</p></div>" +
+      '<button type="button" class="x" data-i2ax aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>' +
+      '<div class="i2-acct-b"><section><h3>La posta</h3><div class="g g3">' +
+      t("owl", "Posta in arrivo", inbox, n ? n + (n === 1 ? " lettera nuova" : " lettere nuove") : "tutto letto") +
+      t("quill", "Scrivi un gufo", "/?act=Msg&CODE=4", "a un giocatore o allo staff") +
+      t("people", "L’albo degli iscritti", "/?act=Members", "trova a chi scrivere") +
+      '</div></section><section class="i2-owl-pg"><h3>Manda un gufo a un personaggio</h3><label class="i2-owl-q">' + svg("find") + '<input type="search" placeholder="Cerca un personaggio o un giocatore…" aria-label="Cerca"></label><div class="i2-owl-list"><p class="i2-empty">Si chiamano i gufi…</p></div></section></div>' +
+      '<footer class="i2-acct-f"><span>Il gufo va al giocatore: nel messaggio, scrivi a quale personaggio è indirizzato.</span></footer>' +
+      '<svg class="wm" viewBox="0 0 24 24" aria-hidden="true"><path d="' + P.owl + '"/></svg></div>';
+    if (I.d && I.d.chars) I.d.chars().then(function (l) {
+      var box = q(".i2-owl-list", BOX); if (!box) return;
+      l = (l || []).filter(function (c) { return c.mid && String(c.mid) !== me && c.status !== "cimitero"; }).sort(function (x, y) { return String(x.nome).localeCompare(String(y.nome)); });
+      if (!l.length) { box.innerHTML = '<p class="i2-empty">Non ci sono ancora altri personaggi a cui scrivere.</p>'; return; }
+      box.innerHTML = l.map(function (c) {
+        var u = pic(c.ritratto || c.avatar || "", 90);
+        return '<a class="i2-owl-c" href="/?act=Msg&CODE=4&MID=' + esc(c.mid) + '" data-q="' + esc(String((c.nome || "") + " " + (c.player || "")).toLowerCase()) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : "<b>" + esc((c.nome || "?").charAt(0)) + "</b>") + "<span><b>" + esc(c.nome) + "</b><small>" + esc(c.player ? "di " + c.player : "") + "</small></span></a>";
+      }).join("");
+      var inp = q(".i2-owl-q input", BOX);
+      if (inp) inp.addEventListener("input", function () { var v = inp.value.toLowerCase().trim(); qa(".i2-owl-c", box).forEach(function (x) { x.hidden = !!v && x.getAttribute("data-q").indexOf(v) < 0; }); });
+    }).catch(function () {});
+    requestAnimationFrame(function () { BOX.classList.add("on"); var f = q(".i2-at", BOX); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} });
+  }
+  I.i2gufiera = gufiera;
+
+  /* ---------- gli Avvisi: la finestra delle notifiche di ForumFree, vestita come le altre ---------- */
+  function avvisi(m) {
+    if (!m || m.getAttribute("data-i2")) return;
+    m.setAttribute("data-i2", "1");
+    var outer = m.parentElement; if (outer) outer.classList.add("i2-ntf");
+    var title = q(".modal-title", m);
+    if (title) {
+      title.innerHTML = '<span class="av is-ico">' + svg("bell") + '</span><span class="who"><small>Incantatio · Gli avvisi</small><b>Notifiche</b></span>';
+    }
+    /* «tocca a te» in cima, dalle giocate in cui sei */
+    if (I.x && I.x.turns && title) {
+      var host = d.createElement("div"); host.className = "i2-ntf-turns"; host.hidden = true;
+      title.parentNode.insertBefore(host, title.nextSibling);
+      I.x.turns().then(function (r) {
+        var l = (r && r.next) || [];
+        if (!l.length) return;
+        host.innerHTML = "<h3>Tocca a te</h3>" + l.slice(0, 4).map(function (x) {
+          var u = pic(x.nextPic || "", 90);
+          return '<a href="/?t=' + esc(x.t) + '&view=getlastpost">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<i class="i2-dot"></i>') + "<span><b>" + esc(x.title) + "</b><small>" + esc(x.lastName ? "ultimo: " + x.lastName : "") + "</small></span><em>Scrivi</em></a>";
+        }).join("");
+        host.hidden = false;
+      }).catch(function () {});
+    }
+  }
+  function watch() {
+    new MutationObserver(function () { var m = q("#notifications-modal"); if (m && !m.getAttribute("data-i2")) avvisi(m); }).observe(d.body, { childList: true });
+    if (q("#notifications-modal")) avvisi(q("#notifications-modal"));
+  }
+  if (d.body) watch(); else d.addEventListener("DOMContentLoaded", watch);
+
   I.i2acct = open;
   I.i2acctClose = close;
 })();
@@ -3043,7 +3112,7 @@
   /* Forged in the Dark: i vecchi livelli diventano tre gradi, ogni incantesimo ha la sua azione tipica */
   var GR = function (n) { return n <= 2 ? "I" : n <= 5 ? "II" : "III"; };
   var LV = function (n) { return "Grado " + GR(n); };
-  function actOf(x) {
+  function spellAct(x) {
     var t = (x.n + " " + x.it + " " + x.ds).toLowerCase();
     if (/diviniz/.test(String(x.sc).toLowerCase())) return "Percepire";
     if (/rivel|scopr|individu|percep|sent[ei]|trova|legge nel|mostra/.test(t)) return "Percepire";
@@ -3079,11 +3148,11 @@
     incantesimi: {
       kicker: "Libro degli incantesimi, edizione 1986", title: "Incantesimi", ico: "wand",
       filters: [["sc", "Scuola"], ["lv", "Grado"], ["ac", "Azione"]],
-      key: function (x) { return { sc: x.sc, lv: "Grado " + GR(x.lv), ac: actOf(x) }; },
+      key: function (x) { return { sc: x.sc, lv: "Grado " + GR(x.lv), ac: spellAct(x) }; },
       sort: function (a, b) { return a.lv - b.lv || a.n.localeCompare(b.n); },
       card: function (x) {
         return '<article class="inc-cp-i"><header><h3><i>' + esc(x.n) + "</i></h3><span class=\"inc-cp-it\">" + esc(x.it || "") + "</span>" + '<em class="inc-cp-lv">' + LV(x.lv) + "</em></header>" +
-          '<dl class="inc-cp-meta"><div><dt>Scuola</dt><dd>' + esc(x.sc) + "</dd></div><div><dt>Azione</dt><dd>" + actOf(x) + "</dd></div><div><dt>Portata</dt><dd>" + esc(zone(x.r)) + "</dd></div><div><dt>Durata</dt><dd>" + esc(String(x.du).replace(/\bround\b/gi, "istante")) + (x.c ? ' <i class="inc-chip">va mantenuto</i>' : "") + "</dd></div></dl>" +
+          '<dl class="inc-cp-meta"><div><dt>Scuola</dt><dd>' + esc(x.sc) + "</dd></div><div><dt>Azione</dt><dd>" + spellAct(x) + "</dd></div><div><dt>Portata</dt><dd>" + esc(zone(x.r)) + "</dd></div><div><dt>Durata</dt><dd>" + esc(String(x.du).replace(/\bround\b/gi, "istante")) + (x.c ? ' <i class="inc-chip">va mantenuto</i>' : "") + "</dd></div></dl>" +
           "<p>" + esc(fitd(x.ds)) + "</p>" + (x.tg ? '<p class="inc-cp-tags">' + x.tg.split(",").map(function (t) { return '<i class="inc-chip">' + esc(t.trim()) + "</i>"; }).join("") + "</p>" : "") + "</article>";
       }
     },
@@ -3232,7 +3301,7 @@
     if (k === "compendio") compIndex(p);
     else if (COMPDEF[k] || k === "razze" || k === "mercato") render(k, p);
   }
-  I.comp = { render: render, page: page, fx: { GR: GR, actOf: actOf, zone: zone, fitd: fitd }, CLS: CLS, RAR: RAR, PER: PER };
+  I.comp = { render: render, page: page, fx: { GR: GR, actOf: spellAct, zone: zone, fitd: fitd }, CLS: CLS, RAR: RAR, PER: PER };
 
   /* =====================================================================
      v7 · GLI STRUMENTI DELLA REDAZIONE
