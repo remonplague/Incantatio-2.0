@@ -1611,6 +1611,10 @@
     } else if (kind === "pozioni") {
       row("Tipo", esc(x.ty)); row("Rarità", esc(x.ra)); row("Difficoltà", x.lv ? "Grado " + F.GR(x.lv) + " · Preparare" : "Preparare, a discrezione dello staff"); row("Effetto", esc(x.du));
       if (x.ing) extra = '<div class="i2-cx-ing"><span>Ingredienti noti</span>' + String(x.ing).split(/\s*,\s*/).map(function (s) { return '<i class="i2-chip">' + esc(s) + "</i>"; }).join("") + "</div>";
+      var RA = { "Comune": ["Ingrediente comune", "3 F", "2 G"], "Non comune": ["Ingrediente non comune", "15 F", "5 G"], "Rara": ["Ingrediente raro", "3 G", "12 G"], "Molto rara": ["Ingrediente molto raro", "12 G", "30 G"] }[x.ra];
+      var sel = I.seller ? I.seller() : "";
+      if (RA) extra += '<div class="i2-cx-brew"><span>Prepararla</span><p>Un tiro di <b>Preparare</b>' + (x.lv ? " (grado " + F.GR(x.lv) + ")" : "") + ", +1 dado per i Pozionisti, con gli ingredienti dello Speziale: <b>" + RA[0] + "</b>, " + RA[1] + '.</p><div class="i2-btns"><button type="button" class="i2-btn" data-cart="' + esc(RA[0]) + '" data-price="' + esc(RA[1]) + '" data-shop="Lo Speziale">Ingredienti nel sacchetto</button>' +
+        '<button type="button" class="i2-btn" data-cart="' + esc(x.n) + '" data-price="' + esc(RA[2]) + '" data-shop="' + esc(sel ? "da " + sel : "Lo Speziale") + '"' + (sel ? ' data-to="' + esc(sel) + '"' : "") + ">Comprala " + (sel ? "da " + esc(sel.split(" ")[0]) : "pronta") + " · " + RA[2] + "</button></div></div>";
     } else if (kind === "erbologia") {
       var per = (I.comp && I.comp.PER) || [];
       row("Tipo", esc(x.ty)); row("Pericolo", '<span class="i2-skulls">' + "☠".repeat(x.pe || 0) + "<s>" + "☠".repeat(5 - (x.pe || 0)) + "</s></span> " + esc(per[x.pe] || "")); row("Dove", esc(x.dove));
@@ -1691,12 +1695,14 @@
   function hub(p) {
     var s = shell("compendio", p), U = I.u || {}, staff = U.isStaff ? U.isStaff() : false;
     s.body.innerHTML = '<div class="i2-man-book"><aside class="i2-man-toc"><small>Indice</small><nav class="i2-man-tocl"><span class="i2-empty">…</span></nav>' +
-      '<a class="cmp" href="#cap-comp"><span>✦</span>Il compendio</a><a class="cmp" href="#cap-accio"><span>✦</span>Accio</a><div class="i2-man-reg"></div></aside>' +
+      '<a class="cmp" href="#cap-lavori"><span>✦</span>I lavori</a><a class="cmp" href="#cap-comp"><span>✦</span>Il compendio</a><a class="cmp" href="#cap-accio"><span>✦</span>Accio</a><div class="i2-man-reg"></div></aside>' +
       '<div class="i2-man-main"><div class="i2-man-caps"><p class="i2-empty">Si sfogliano le pagine…</p></div>' +
+      '<section class="i2-man-cap is-comp" id="cap-lavori"><header><span class="o">' + ico("coin") + '</span><div><small>per chi ha finito la scuola</small><h2>I lavori</h2></div></header><p class="i2-man-intro">Gli adulti lavorano: il campo Occupazione della scheda sceglie il lavoro, e lo stipendio arriva da solo nel borsellino il primo di ogni mese, contato dalla Gringott. Ogni lavoro ha i suoi requisiti e un piccolo vantaggio nel gioco.</p><div class="i2-jobs" data-jobs><p class="i2-empty">Si legge la bacheca degli annunci…</p></div></section>' +
       '<section class="i2-man-cap is-comp" id="cap-comp"><header><span class="o">' + ico("book") + '</span><div><small>la magia del 1986</small><h2>Il compendio</h2></div></header><div class="i2-man-kinds">' + KINDS.map(function (k) {
         return '<a class="i2-man-k" href="/?pag=' + k[0] + '"><span class="o">' + ico(k[2]) + "</span><b>" + k[1] + "</b><em>" + k[3] + '</em><small data-k="' + k[0] + '">&nbsp;</small></a>';
       }).join("") + "</div></section>" +
       '<section class="i2-man-cap is-comp" id="cap-accio"><header><span class="o">' + ico("find") + '</span><div><small>cerca in tutto il compendio</small><h2>Accio</h2></div></header><div class="i2-man-find"><label>' + ico("find") + '<input type="search" placeholder="Un incantesimo, una pozione, una creatura…" aria-label="Cerca nel compendio"></label><div class="i2-man-res"></div></div></section></div></div>';
+    if (I.i2jobsList) I.i2jobsList(q("[data-jobs]", s.body));
     var R = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"], NUM = ["primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo"];
     (U.api ? U.api("/api.php?f=65123332") : Promise.reject()).then(function (j) {
       var th = (j.threads || []).slice(), caps = th.filter(function (t) { return capOrder(t.title) < 9; }).sort(function (a, b) { return capOrder(a.title) - capOrder(b.title); }), regs = th.filter(function (t) { return capOrder(t.title) >= 9; });
@@ -1849,9 +1855,10 @@
     s.body.innerHTML = (src.intro ? '<p class="i2-man-intro">' + esc(src.intro) + "</p>" : "") + '<div class="i2-shops">' + src.shops.map(function (sh) {
       var href = "/?act=Post&CODE=00&f=" + sh.f + "#acquisto=" + encodeURIComponent(sh.n);
       return '<article class="i2-shop"><header><span class="o">' + ico("coin") + '</span><div><small>' + esc(sh.where) + "</small><h3>" + esc(sh.n) + "</h3></div></header><p>" + esc(sh.ds) + '</p><table class="i2-price"><tbody>' +
-        sh.items.map(function (x) { return '<tr><th><button type="button" class="i2-obj-n" data-obj="' + esc(x[0]) + '">' + esc(x[0]) + "</button>" + (x[2] ? "<small>" + esc(x[2]) + "</small>" : "") + "</th><td>" + esc(x[1]) + "</td></tr>"; }).join("") +
+        sh.items.map(function (x) { var can = I.toZ && I.toZ(x[1]) > 0 && !/^da /i.test(x[1]); return '<tr><th><button type="button" class="i2-obj-n" data-obj="' + esc(x[0]) + '">' + esc(x[0]) + "</button>" + (x[2] ? "<small>" + esc(x[2]) + "</small>" : "") + "</th><td>" + esc(x[1]) + "</td><td class=\"c\">" + (can ? '<button type="button" class="i2-cart-add" data-cart="' + esc(x[0]) + '" data-price="' + esc(x[1]) + '" data-shop="' + esc(sh.n) + '" aria-label="Metti nel sacchetto" title="Metti nel sacchetto">+</button>' : "") + "</td></tr>"; }).join("") +
         '</tbody></table><a class="i2-btn" href="' + href + '">Entra e compra giocando</a></article>';
     }).join("") + "</div>" + (src.rules ? '<section class="i2-hsec i2-man-sec"><h2>Come funziona</h2><span class="i2-sc">inventario e borsellino</span></section><div class="i2-man-txt">' + src.rules.map(function (r) { return "<p>" + esc(r) + "</p>"; }).join("") + "</div>" : "");
+    if (I.i2pozionisti) I.i2pozionisti(s.body);
   }
 
   /* ---------- nelle giocate: incantesimi e pozioni cliccabili ---------- */
@@ -2646,6 +2653,16 @@
         group("pozioni", "Le pozioni che sa preparare", pots, "ricette") +
         group("erbologia", "Le piante che riconosce", plants, "piante") +
         group("bestiario", "Le creature che conosce", beasts, "creature");
+      if (I.lessonsOf && c.t) {
+        var lw = d.createElement("section");
+        lw.className = "i2-kn-l i2-kn-les";
+        lw.innerHTML = '<h4>Le lezioni seguite <small>dalle giocate</small></h4><p class="i2-empty">Si sfogliano i registri dei professori…</p>';
+        q(".i2-kn-lists", box).insertAdjacentElement("beforebegin", lw);
+        I.lessonsOf(c.t).then(function (by) {
+          var ks = Object.keys(by);
+          lw.innerHTML = '<h4>Le lezioni seguite <small>dalle giocate</small></h4>' + (ks.length ? '<div class="i2-kn-chips">' + ks.map(function (k) { var l = by[k]; return '<a class="i2-kn-c" style="--cx:#6d5b4d" href="/?t=' + l[0].t + '"><span>' + esc(l[0].sn) + "</span><em>" + l.length + (l.length === 1 ? " lezione" : " lezioni") + "</em></a>"; }).join("") + '</div><p class="i2-kn-note">Ogni tre lezioni della stessa materia lo staff può alzare il voto nel campo Sapere.</p>' : '<p class="i2-empty">Nessuna lezione seguita, per ora. Le lezioni sono le giocate che si chiamano «Lezione di …».</p>');
+        });
+      }
       box.addEventListener("click", function (e) {
         var b = e.target.closest(".i2-kn-c"); if (b && I.cx) { I.cx(b.getAttribute("data-cxk"), b.getAttribute("data-cxn")); return; }
         var m = e.target.closest(".i2-kn-more"); if (m) { var ch = m.previousElementSibling; ch.classList.toggle("is-cut"); m.textContent = ch.classList.contains("is-cut") ? "Mostra tutti" : "Mostra meno"; }
@@ -2672,7 +2689,7 @@
         '<dl class="i2-cx-dl">' + (o ? "<div><dt>Prezzo</dt><dd>" + esc(o.price || "—") + "</dd></div><div><dt>Bottega</dt><dd>" + esc(o.shop ? o.shop.n : "—") + "</dd></div>" : "") + (b ? "<div><dt>Prezzo</dt><dd>" + b[1] + " Boccini</dd></div><div><dt>Si compra</dt><dd>nella Bottega dei Boccini</dd></div>" : "") + "</dl>" +
         '<p class="i2-cx-ds">' + esc(o ? o.ds : b ? b[3] : "Un oggetto che appartiene a questo personaggio e alla sua storia: non si compra al Mercato.") + "</p>" +
         (o || b ? '<p class="i2-cx-note"><b>Nel gioco</b> ' + esc(o ? o.eff : b[4]) + "</p>" : "") + (o && o.note ? '<p class="i2-cx-tags"><i class="i2-chip">' + esc(o.note) + "</i></p>" : "") +
-        '<div class="i2-btns">' + (o && o.shop ? '<a class="i2-btn dark" href="/?act=Post&amp;CODE=00&amp;f=' + esc(o.shop.f) + "#acquisto=" + encodeURIComponent(o.shop.n) + '">Entra e compra giocando</a>' : "") + '<a class="i2-btn" href="/?pag=mercato">Il Mercato</a><button type="button" class="i2-btn" data-i2close>Chiudi</button></div></div></div>';
+        '<div class="i2-btns">' + (o && o.shop && I.toZ && I.toZ(o.price) > 0 && !/^da /i.test(o.price) ? '<button type="button" class="i2-btn dark" data-cart="' + esc(o.n) + '" data-price="' + esc(o.price) + '" data-shop="' + esc(o.shop.n) + '">Metti nel sacchetto</button>' : "") + (o && o.shop ? '<a class="i2-btn" href="/?act=Post&amp;CODE=00&amp;f=' + esc(o.shop.f) + '">Entra in bottega</a>' : "") + '<a class="i2-btn" href="/?pag=mercato">Il Mercato</a><button type="button" class="i2-btn" data-i2close>Chiudi</button></div></div></div>';
       if (I.i2pop) I.i2pop(html, "is-cx");
     });
   };
@@ -2722,10 +2739,10 @@
     "65123333": "schedario schede", "65123337": "cercasi legami", "65123355": "chiacchiere off", "65123356": "giochi contest", "65116942": "alleanze partner", "65123357": "giocate concluse archivio"
   };
   var SPECIAL = [
-    ["/?pag=compendio", "Il Manuale", "Regole, sistema e compendi", "book", "manuale compendio regolamento incantesimi pozioni bestiario"],
-    ["/?pag=mercato", "Il Mercato", "Botteghe e prezzi", "coin", "mercato negozi prezzi comprare"],
-    ["/?t=81322744", "La Gazzetta del Profeta", "Le notizie del mondo magico", "scroll", "gazzetta profeta giornale notizie"],
-    ["/?t=81321854", "Il Registro della Gringott", "Galeoni, depositi e prelievi", "coin", "registro gringott soldi galeoni"]
+    ["/?pag=compendio", "Il Manuale", "Regole, sistema e compendi", "book", "manuale compendio regolamento incantesimi pozioni bestiario", "65123332"],
+    ["/?pag=mercato", "Il Mercato", "Botteghe e prezzi", "coin", "mercato negozi prezzi comprare", "65123535"],
+    ["/?t=81322744", "La Gazzetta del Profeta", "Le notizie del mondo magico", "scroll", "gazzetta profeta giornale notizie", "65116940"],
+    ["/?t=81321854", "Il Registro della Gringott", "Galeoni, depositi e prelievi", "coin", "registro gringott soldi galeoni", "65123534"]
   ];
   function places() {
     var N = I.NAMES || {}, T = I.TREE || {}, A = I.AREAS || {}, P = I.PLACES || {}, O = I.OFF || {}, out = [];
@@ -2739,7 +2756,7 @@
     });
     var off = { k: "off", n: "Fuori dal gioco", s: "Bacheca, schede e chiacchiere", list: [] };
     ["65116940", "65123333", "65123337", "65123355", "65123356", "65116942", "65123357"].forEach(function (f) { if (N[f]) off.list.push({ f: f, n: N[f], s: (O[f] || [])[1] || "" }); });
-    SPECIAL.forEach(function (x) { off.list.push({ u: x[0], n: x[1], s: x[2], al: x[4] }); });
+    SPECIAL.forEach(function (x) { off.list.push({ u: x[0], n: x[1], s: x[2], al: x[4], pf: x[5] }); });
     out.push(off);
     out.forEach(function (g) { g.list.forEach(function (x) { x.u = x.u || "/?f=" + x.f; x.g = g.n; x.key = fold(x.n + " " + (x.sub || "") + " " + (EXTRA[x.f] || "") + " " + (x.al || "")); }); });
     return out;
@@ -2766,7 +2783,7 @@
     return hit === w.length ? 30 : 0;
   }
   function pic(x) {
-    var P = I.PLACES || {}, O = I.OFF || {}, A = I.AREAS || {}, id = x.f ? ((P[x.f] || [])[1] || (O[x.f] || [])[0]) : x.img;
+    var P = I.PLACES || {}, O = I.OFF || {}, A = I.AREAS || {}, ff = x.f || x.pf, id = ff ? ((P[ff] || [])[1] || (O[ff] || [])[0]) : x.img;
     if (!id && x.g) { Object.keys(A).forEach(function (k) { if (A[k].n === x.g) id = A[k].img; }); }
     return id && I.PH ? I.PH(id, 900) : "";
   }
@@ -2844,7 +2861,7 @@
         '<nav class="i2-fl-reg" aria-label="Le regioni">' + ((o.recent || []).length ? '<button type="button" data-r="rec">I tuoi camini</button>' : "") + G.map(function (g) { return '<button type="button" data-r="' + g.k + '">' + esc(g.n) + "</button>"; }).join("") + "</nav>" +
         '<div class="i2-fl-scene"><div class="i2-fl-pot" aria-hidden="true"><svg viewBox="0 0 60 80"><path class="jar" d="M16 26h28l4 44a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM14 18h32v8H14z"/><path class="dust" d="M18 40h24l2 26a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z"/><path class="lab" d="M18 48h24v10H18z"/></svg><small>Polvere volante</small></div>' +
         '<div class="i2-fl-fp"><div class="i2-fl-view"></div><div class="i2-fl-fire" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
-        '<svg class="i2-fl-frame" viewBox="0 0 520 380" preserveAspectRatio="none" aria-hidden="true"><path class="st" fill-rule="evenodd" d="M0 0H520V380H0ZM96 380V170A164 150 0 0 1 424 170V380Z"/><path class="ln" d="M96 380V170A164 150 0 0 1 424 170V380M80 380V166A180 166 0 0 1 440 166V380M0 34H520M0 62H520"/><path class="ln" d="M20 100h44M456 100h44M20 150h36M464 150h36M20 210h40M460 210h40M20 270h36M464 270h36M20 330h44M456 330h44"/></svg>' +
+        '<svg class="i2-fl-frame" viewBox="0 0 520 380" preserveAspectRatio="none" aria-hidden="true"><path class="st" fill-rule="evenodd" d="M0 0H520V380H0ZM96 380V200A164 120 0 0 1 424 200V380Z"/><path class="mt" d="M-8 0H528V26H-8Z"/><path class="ln" d="M-8 26H528M0 78H520M96 380V200A164 120 0 0 1 424 200V380M80 380V196A180 134 0 0 1 440 196V380"/><path class="ln" d="M20 120h44M456 120h44M20 170h36M464 170h36M20 230h40M460 230h40M20 290h36M464 290h36M20 345h44M456 345h44M150 52h-40M370 52h40"/></svg>' +
         '<div class="i2-fl-cap"></div></div>' +
         '<div class="i2-fl-ember" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>' +
         '<label class="i2-fl-voice"><span>Pronuncia il nome, chiaramente</span><input type="text" data-flq autocomplete="off" spellcheck="false" placeholder="«Diagon Alley!»"></label>' +
@@ -2939,7 +2956,7 @@
   function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim(); }
-  var BACHECA = "65116940", STAFF_G = 1;
+  var BACHECA = "65116940", STAFF_G = 1, REG_T = "81322803";
   I.SNITCH = '<svg class="i2-snitch" viewBox="0 0 32 20" aria-hidden="true"><path class="w" d="M12 9C8 3 3 2 1 4c2 1 5 3 9 6M20 9c4-6 9-7 11-5-2 1-5 3-9 6"/><circle cx="16" cy="11" r="5"/><path class="l" d="M13.2 9.4a3 3 0 0 1 4.4-1.6"/></svg>';
   function api(u) { return I.u && I.u.api ? I.u.api(u) : fetch(u).then(function (r) { return r.json(); }); }
   function data() { return I.cxData ? I.cxData() : Promise.resolve(window.INC_DATA || {}); }
@@ -2951,8 +2968,7 @@
   function registro() {
     if (REG) return REG;
     REG = api("/api.php?f=" + BACHECA).then(function (r) {
-      var t = arr(r && r.threads).filter(function (x) { return /registro dei boccini/i.test(x.title || ""); })[0];
-      if (!t) return { t: "", rows: [] };
+      var t = arr(r && r.threads).filter(function (x) { return /registro dei boccini/i.test(x.title || ""); })[0] || { id: REG_T };
       return api("/api.php?t=" + t.id).then(function (m) {
         var rows = [];
         arr(m && m.messages).forEach(function (msg) {
@@ -3026,7 +3042,7 @@
         '<div class="i2-bc-bal"><b>' + b.tot + "</b><span>Boccini</span><small>" + esc(b.nick || "") + "</small></div></header>" +
         '<div class="i2-bc-grid">' + S.map(function (x) {
           var can = b.tot >= x[1];
-          return '<article class="i2-bc-it' + (can ? "" : " is-far") + '"><header><span class="ic">' + (I.cxIco ? I.cxIco(x[2] === "box" ? "chest" : x[2]) : "") + '</span><b>' + esc(x[0]) + '</b><em>' + x[1] + " " + I.SNITCH + "</em></header><p>" + esc(x[3]) + '</p><p class="fx"><b>Nel gioco</b> ' + esc(x[4]) + "</p>" +
+          return '<article class="i2-bc-it' + (can ? "" : " is-far") + '"><header><span class="ic">' + (I.cxIco ? I.cxIco(x[2]) : "") + '</span><b>' + esc(x[0]) + '</b><em>' + x[1] + " " + I.SNITCH + "</em></header><p>" + esc(x[3]) + '</p><p class="fx"><b>Nel gioco</b> ' + esc(x[4]) + "</p>" +
             (b.regT ? '<a class="i2-btn' + (can ? " dark" : "") + '" href="' + ask(x[0]) + '">' + (can ? "Chiedi allo staff" : "Ne mancano " + (x[1] - b.tot)) + "</a>" : "") + "</article>";
         }).join("") + "</div>" +
         '<div class="i2-bc-foot">' + bookHTML(b, true) + "</div>" +
@@ -3063,6 +3079,590 @@
     });
   }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(prefill, 300); }); else setTimeout(prefill, 300);
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · LA GRINGOTT E IL SACCHETTO
+   Le spese passano dal Registro della Gringott: una ricevuta per acquisto,
+   [ricevuta]Personaggio|oggetti|totale[/ricevuta], oppure con un quarto
+   campo per pagare un altro personaggio (un Pozionista che vende).
+   Le ricevute contano solo quando lo staff le approva:
+   [approvo]numero del messaggio[/approvo] · [rifiuto]numero[/rifiuto].
+   Il borsellino della scheda = campo Borsellino − spese approvate
+   + incassi approvati; gli oggetti comprati entrano nel baule.
+   Il sacchetto: dalle finestre degli oggetti e dal Mercato si mettono le
+   cose nel sacchetto, poi si firma la ricevuta per un proprio personaggio.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ").replace(/\s+/g, " ").trim(); }
+  function unent(s) { var t = d.createElement("textarea"); t.innerHTML = s; return t.value; }
+  function arr(x) { return Array.isArray(x) ? x : x ? Object.keys(x).map(function (k) { return x[k]; }) : []; }
+  var GRIN = "81321854", GRINF = "65123332", STAFF_G = 1;
+  var COIN = { G: 493, F: 29, Z: 1 };
+  function toZ(p) { var z = 0, m, re = /(\d+(?:[.,]\d+)?)\s*(G|F|Z|galeon\w*|falc\w*|zellin\w*)\b/gi; while ((m = re.exec(String(p || "")))) { var u = m[2].charAt(0).toUpperCase(); z += parseFloat(m[1].replace(",", ".")) * COIN[u]; } if (!z && /^\s*\d+\s*$/.test(String(p || ""))) z = +p * 493; return Math.round(z); }
+  function fromZ(z) { z = Math.max(0, Math.round(z)); var g = Math.floor(z / 493), f = Math.floor((z % 493) / 29), zz = z % 29; return [g ? g + " G" : "", f ? f + " F" : "", zz || (!g && !f) ? zz + " Z" : ""].filter(Boolean).join(" "); }
+  I.toZ = toZ; I.fromZ = fromZ;
+  function api(u) { return I.u && I.u.api ? I.u.api(u) : fetch(u).then(function (r) { return r.json(); }); }
+  var RE_RIC = /\[ricevuta\]([^|\[]+)\|([^\[]*?)\|([^|\[]+?)(?:\|([^\[]+?))?\[\/ricevuta\]/gi;
+
+  /* il registro: ricevute, approvazioni, rifiuti */
+  var LED = null;
+  I.gringott = function (fresh) {
+    if (LED && !fresh) return LED;
+    LED = api("/api.php?t=" + GRIN).then(function (m) {
+      var pages = ((m && m.info && m.info.stats) || {}).pages || 1, more = [];
+      for (var p = 1; p < Math.min(pages, 20); p++) more.push(api("/api.php?t=" + GRIN + "&st=" + p * 30).catch(function () { return null; }));
+      return Promise.all(more).then(function (rest) { var seen = {}, out = []; [m].concat(rest).forEach(function (x) { arr(x && x.messages).forEach(function (msg) { if (!seen[msg.id]) { seen[msg.id] = 1; out.push(msg); } }); }); return out; });
+    }).then(function (msgs) {
+      var R = [], ok = {}, no = {};
+      msgs.forEach(function (msg) {
+        var txt = unent(String(msg.content || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")), staff = msg.user && msg.user.group && +msg.user.group.id === STAFF_G, mm;
+        RE_RIC.lastIndex = 0;
+        var k = 0;
+        while ((mm = RE_RIC.exec(txt))) {
+          R.push({ id: String(msg.id) + (k ? "." + k : ""), post: String(msg.id), pg: mm[1].trim(), items: mm[2].split(/\s*;\s*/).filter(Boolean), tot: mm[3].trim(), z: toZ(mm[3]), to: (mm[4] || "").trim(), by: (msg.user || {}).nickname || "", staffAuto: staff, date: msg.date || "" });
+          k++;
+        }
+        if (staff) {
+          txt.replace(/\[approvo\]([\s\S]*?)\[\/approvo\]/gi, function (_, ids) { ids.split(/[^\d.]+/).filter(Boolean).forEach(function (i) { ok[i] = 1; }); return ""; });
+          txt.replace(/\[rifiuto\]([\s\S]*?)\[\/rifiuto\]/gi, function (_, ids) { ids.split(/[^\d.]+/).filter(Boolean).forEach(function (i) { no[i] = 1; }); return ""; });
+        }
+      });
+      R.forEach(function (r) { r.state = no[r.id] || no[r.post] ? "no" : ok[r.id] || ok[r.post] || r.staffAuto ? "ok" : "wait"; });
+      return { rows: R, ok: ok, no: no };
+    }).catch(function () { return { rows: [], ok: {}, no: {} }; });
+    return LED;
+  };
+  /* il conto di un personaggio */
+  I.gringottOf = function (name, purseField) {
+    return I.gringott().then(function (L) {
+      var f = fold(name), spent = 0, wait = 0, earned = 0, items = [];
+      L.rows.forEach(function (r) {
+        if (fold(r.pg) === f) {
+          if (r.state === "ok") { spent += r.z; r.items.forEach(function (it) { items.push({ n: it, ok: true }); }); }
+          else if (r.state === "wait") { wait += r.z; r.items.forEach(function (it) { items.push({ n: it, ok: false }); }); }
+        }
+        if (r.to && fold(r.to) === f && r.state === "ok") earned += r.z;
+      });
+      var base = toZ(purseField);
+      return { base: base, spent: spent, wait: wait, earned: earned, now: base - spent + earned, items: items };
+    });
+  };
+
+  /* ---------- nel registro: le ricevute diventano ricevute ---------- */
+  function dressLedger() {
+    var tid = I.u && I.u.tid ? String(I.u.tid()) : "";
+    if (tid !== GRIN) return;
+    var staff = I.u && I.u.isStaff && I.u.isStaff();
+    I.gringott(true).then(function (L) {
+      var byPost = {};
+      L.rows.forEach(function (r) { (byPost[r.post] = byPost[r.post] || []).push(r); });
+      qa(".topic li.post").forEach(function (li) {
+        var pid = (li.id || "").replace(/\D/g, "");
+        var cell = q("tr.center td.right table.color td", li) || q(".color", li);
+        if (!cell || cell.getAttribute("data-i2rc")) return;
+        cell.setAttribute("data-i2rc", "1");
+        var list = byPost[pid] || [], k = 0;
+        cell.innerHTML = cell.innerHTML.replace(/\[ricevuta\][\s\S]*?\[\/ricevuta\]/gi, function () {
+          var r = list[k++]; if (!r) return "";
+          var st = { ok: ["Approvata", "is-ok"], no: ["Rifiutata", "is-no"], wait: ["In attesa dello staff", "is-wait"] }[r.state];
+          return '<div class="i2-rc ' + st[1] + '"><header><small>Gringott · Ricevuta n° ' + esc(r.id) + "</small><b>" + esc(r.pg) + "</b>" + (r.to ? "<em>paga " + esc(r.to) + "</em>" : "") + '</header><ul>' + r.items.map(function (it) { return '<li><button type="button" class="i2-obj-n" data-obj="' + esc(it) + '">' + esc(it) + "</button></li>"; }).join("") + '</ul><footer><span>Totale</span><b>' + esc(fromZ(r.z)) + '</b></footer><i class="i2-rc-st">' + st[0] + "</i>" +
+            (staff && r.state === "wait" ? '<div class="i2-rc-st-b"><button type="button" class="i2-btn dark" data-rcok="' + esc(r.id) + '">Approva</button><button type="button" class="i2-btn" data-rcno="' + esc(r.id) + '">Rifiuta</button></div>' : "") + "</div>";
+        }).replace(/\[(approvo|rifiuto)\]([\s\S]*?)\[\/\1\]/gi, function (_, w, ids) {
+          return '<p class="i2-rc-ap ' + (w.toLowerCase() === "approvo" ? "ok" : "no") + '">' + (w.toLowerCase() === "approvo" ? "Approvate dallo staff" : "Rifiutate dallo staff") + ": n° " + esc(ids.replace(/<[^>]+>/g, " ").trim()) + "</p>";
+        });
+      });
+    });
+  }
+  d.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-rcok],[data-rcno]");
+    if (!a) return;
+    var ok = a.hasAttribute("data-rcok"), id = a.getAttribute(ok ? "data-rcok" : "data-rcno");
+    try { sessionStorage.setItem("inc2:prefill", JSON.stringify({ t: GRIN, v: (ok ? "[approvo]" : "[rifiuto]") + id + (ok ? "[/approvo]" : "[/rifiuto]") })); } catch (x) {}
+    location.assign("/?act=Post&CODE=02&f=" + GRINF + "&t=" + GRIN);
+  });
+
+  /* ---------- il sacchetto ---------- */
+  var CK = "inc2:cart";
+  function cart() { try { return JSON.parse(localStorage.getItem(CK)) || { items: [], to: "" }; } catch (e) { return { items: [], to: "" }; } }
+  function saveCart(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} bagBtn(); }
+  I.cartAdd = function (name, price, shop, to) {
+    var c = cart();
+    if (to && c.to && fold(c.to) !== fold(to) && c.items.length) c.items = [];
+    if (to) c.to = to; else if (c.to) { c.items = []; c.to = ""; }
+    c.items.push({ n: name, p: price, s: shop || "" });
+    saveCart(c);
+    if (I.gufo) I.gufo({ k: "sys", label: "Il sacchetto", html: "<b>" + esc(name) + "</b> è nel sacchetto" + (price ? " (" + esc(price) + ")" : "") + ".", life: 3500 });
+  };
+  function bagBtn() {
+    var c = cart(), b = q("#i2bag");
+    if (!c.items.length) { if (b) b.remove(); return; }
+    if (!b) {
+      b = d.createElement("button"); b.type = "button"; b.id = "i2bag"; b.className = "i2-bag";
+      b.setAttribute("aria-label", "Il sacchetto della spesa");
+      d.body.appendChild(b);
+      b.addEventListener("click", openBag);
+    }
+    var z = c.items.reduce(function (s, x) { return s + toZ(x.p); }, 0);
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2"/></svg><b>' + c.items.length + "</b><span>" + esc(fromZ(z)) + "</span>";
+  }
+  function openBag() {
+    var c = cart(), z = c.items.reduce(function (s, x) { return s + toZ(x.p); }, 0);
+    if (!I.i2pop) return;
+    I.i2pop('<div class="i2-bagp"><header><small>Diagon Alley · le spese da firmare</small><h3>Il sacchetto</h3>' + (c.to ? '<p>Si paga a <b>' + esc(c.to) + "</b>, che riceve il denaro quando lo staff approva.</p>" : "<p>Si firma una ricevuta nel Registro della Gringott: lo staff la approva e il borsellino del personaggio si aggiorna da solo.</p>") + "</header>" +
+      '<ul class="i2-bag-l">' + c.items.map(function (x, i) { return '<li><button type="button" class="i2-obj-n" data-obj="' + esc(x.n) + '">' + esc(x.n) + "</button><small>" + esc(x.s) + "</small><em>" + esc(x.p) + '</em><button type="button" class="x" data-bagrm="' + i + '" aria-label="Togli">×</button></li>'; }).join("") + "</ul>" +
+      '<div class="i2-bag-tot"><span>Totale</span><b>' + esc(fromZ(z)) + "</b></div>" +
+      '<label class="i2-bag-pg"><span>Chi paga</span><select data-bagpg><option value="">Si cerca nel registro…</option></select><em data-bagpurse></em></label>' +
+      '<div class="i2-btns"><button type="button" class="i2-btn dark" data-bagsign>Firma la ricevuta</button><button type="button" class="i2-btn" data-bagclear>Svuota</button><button type="button" class="i2-btn" data-i2close>Chiudi</button></div></div>', "is-bag");
+    var sel = q("[data-bagpg]");
+    (I.d && I.d.mine ? I.d.mine() : Promise.resolve([])).then(function (l) {
+      l = (l || []).filter(function (x) { return x.status === "approvata"; });
+      sel.innerHTML = l.length ? l.map(function (x) { return '<option value="' + esc(x.nome) + '" data-purse="' + esc(x.borsellino || x.galeoni || "") + '"' + (I.d.current && String(I.d.current()) === String(x.t) ? " selected" : "") + ">" + esc(x.nome) + "</option>"; }).join("") : '<option value="">Nessun personaggio approvato</option>';
+      purse();
+    });
+    function purse() {
+      var o = sel.options[sel.selectedIndex], out = q("[data-bagpurse]");
+      if (!o || !o.value) { out.textContent = ""; return; }
+      I.gringottOf(o.value, o.getAttribute("data-purse")).then(function (g) {
+        out.innerHTML = "Nel borsellino: <b>" + esc(fromZ(g.now)) + "</b>" + (g.wait ? " · in attesa " + esc(fromZ(g.wait)) : "") + (g.now - g.wait < z ? ' · <i class="no">non basta</i>' : "");
+      });
+    }
+    sel.addEventListener("change", purse);
+  }
+  d.addEventListener("click", function (e) {
+    var t = e.target;
+    var add = t.closest("[data-cart]");
+    if (add) { e.preventDefault(); I.cartAdd(add.getAttribute("data-cart"), add.getAttribute("data-price") || "", add.getAttribute("data-shop") || "", add.getAttribute("data-to") || ""); return; }
+    var rm = t.closest("[data-bagrm]");
+    if (rm) { var c = cart(); c.items.splice(+rm.getAttribute("data-bagrm"), 1); if (!c.items.length) c.to = ""; saveCart(c); if (c.items.length) openBag(); else if (I.i2close) I.i2close(); return; }
+    if (t.closest("[data-bagclear]")) { saveCart({ items: [], to: "" }); if (I.i2close) I.i2close(); return; }
+    if (t.closest("[data-bagsign]")) {
+      var c2 = cart(), sel = q("[data-bagpg]"), who = sel && sel.value;
+      if (!who || !c2.items.length) return;
+      var z = c2.items.reduce(function (s, x) { return s + toZ(x.p); }, 0);
+      var code = "[ricevuta]" + who + "|" + c2.items.map(function (x) { return x.n; }).join("; ") + "|" + fromZ(z) + (c2.to ? "|" + c2.to : "") + "[/ricevuta]";
+      try { sessionStorage.setItem("inc2:prefill", JSON.stringify({ t: GRIN, v: code, clear: 1 })); } catch (x) {}
+      location.assign("/?act=Post&CODE=02&f=" + GRINF + "&t=" + GRIN);
+    }
+  });
+  /* la risposta arriva già scritta: ricevuta o approvazione */
+  function prefill() {
+    var p = null;
+    try { p = JSON.parse(sessionStorage.getItem("inc2:prefill") || "null"); } catch (e) {}
+    if (!p || !/act=Post/i.test(location.search) || location.search.indexOf("t=" + p.t) < 0) return;
+    var n = 0, w = setInterval(function () {
+      var ta = q("textarea[name=Post]");
+      if (!ta && ++n < 40) return;
+      clearInterval(w);
+      if (!ta) return;
+      ta.value = (ta.value ? ta.value + "\n" : "") + p.v;
+      sessionStorage.removeItem("inc2:prefill");
+      if (p.clear) saveCart({ items: [], to: "" });
+      try { ta.focus(); } catch (e) {}
+      if (I.gufo) I.gufo({ k: "sys", label: "La Gringott", html: "È tutto scritto: premi <b>Invia</b>. Lo staff approva e il borsellino si aggiorna da solo.", life: 7000 });
+    }, 150);
+  }
+
+  /* ---------- nella scheda: il borsellino vero e gli oggetti comprati ---------- */
+  I.i2grinBaule = function (cell, c) {
+    var box = q(".i2-fs-baule", cell);
+    if (!box || !c || !c.nome) return;
+    Promise.all([I.gringottOf(c.nome, c.borsellino || c.galeoni), I.salaryOf ? I.salaryOf(c) : Promise.resolve(null)]).then(function (rr) {
+      var g = rr[0], sal = rr[1];
+      if (sal && sal.months) { g.pay = sal.months * sal.job[2] * 493; g.now += g.pay; }
+      if (!g.spent && !g.wait && !g.earned && !g.pay) return;
+      var coins = q(".i2-bl-purse .coins", box), z = Math.max(0, g.now), G = Math.floor(z / 493), F = Math.floor((z % 493) / 29), Z = z % 29;
+      if (coins) coins.innerHTML = '<span class="g"><b>' + G + '</b> Galeoni</span><span class="f"><b>' + F + '</b> Falci</span><span class="z"><b>' + Z + "</b> Zellini</span>";
+      var em = q(".i2-bl-purse em", box);
+      if (em) em.innerHTML = "Dalla scheda " + esc(fromZ(g.base)) + (g.spent ? " · spesi " + esc(fromZ(g.spent)) : "") + (g.earned ? " · incassati " + esc(fromZ(g.earned)) : "") + (g.pay ? " · stipendio " + esc(fromZ(g.pay)) + " (" + rr[1].months + (rr[1].months === 1 ? " mese" : " mesi") + " da " + esc(rr[1].job[0]) + ")" : "") + (g.wait ? " · <b>in attesa " + esc(fromZ(g.wait)) + "</b>" : "") + ' · <a href="/?t=' + GRIN + '">Registro della Gringott</a>';
+      var list = q("[data-baule]", box);
+      if (!list && g.items.length) { list = d.createElement("div"); list.className = "i2-bl-items"; list.setAttribute("data-baule", ""); q(".i2-bl-purse", box).insertAdjacentElement("afterend", list); }
+      g.items.forEach(function (it) {
+        list.insertAdjacentHTML("beforeend", '<button type="button" class="i2-bl-it is-shop' + (it.ok ? "" : " is-wait") + '" data-obj="' + esc(it.n) + '"><span class="o">' + (I.u && I.u.ico ? I.u.ico("coin", 18) : "") + '</span><span class="t"><b>' + esc(it.n) + "</b><small>" + (it.ok ? "dalla Gringott" : "in attesa dello staff") + "</small></span><em></em></button>");
+      });
+    });
+  };
+
+  /* ---------- i pozionisti dei giocatori, nel Mercato ---------- */
+  I.i2pozionisti = function (host) {
+    if (!host || !I.d || !I.d.chars) return;
+    I.d.chars(function (c) { return c.status === "approvata" && /pozionist/i.test(c.disciplina || ""); }).then(function (l) {
+      if (!l || !l.length) return;
+      host.insertAdjacentHTML("afterbegin", '<section class="i2-pzn"><div class="i2-hsec"><h2>I pozionisti</h2><span class="i2-sc">pozioni preparate dai personaggi</span></div><p class="i2-man-intro">Chi ha la disciplina del Pozionista può vendere quello che prepara. Si sceglie la pozione nel compendio, si mette nel sacchetto «da» un pozionista e si firma la ricevuta: quando lo staff approva, il denaro passa da un borsellino all’altro.</p><div class="i2-pzn-l">' +
+        l.map(function (c) { return '<article class="i2-pzn-c"><button type="button" class="ph" data-i2pg="' + esc(c.t) + '">' + (c.ritratto ? '<img src="' + esc(c.ritratto) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "<b>" + esc(c.nome.charAt(0)) + "</b>") + '</button><div><b>' + esc(c.nome) + "</b><small>" + esc(c.occupazione || c.ruolo || "") + '</small><a class="i2-btn" href="/?pag=pozioni" data-pzn="' + esc(c.nome) + '">Compra da ' + esc(c.nome.split(" ")[0]) + "</a></div></article>"; }).join("") + "</div></section>");
+    });
+  };
+  d.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-pzn]");
+    if (!a) return;
+    try { sessionStorage.setItem("inc2:seller", a.getAttribute("data-pzn")); } catch (x) {}
+  });
+  I.seller = function () { try { return sessionStorage.getItem("inc2:seller") || ""; } catch (e) { return ""; } };
+
+  function boot() { bagBtn(); prefill(); dressLedger(); }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 200); }); else setTimeout(boot, 200);
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · IL CALENDARIO DEL CASTELLO
+   Una finestra dalla barra: il mese di gioco con le fasi della luna, gli
+   eventi dello staff (Bacheca · Il calendario del castello), le lezioni
+   (discussioni di gioco che si chiamano «Lezione…»), chi è assente
+   (Bacheca · Assenze) e i turni che aspettano te.
+   Le lezioni seguite tornano anche nella scheda, nel pannello Il sapere.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ").replace(/\s+/g, " ").trim(); }
+  function unent(s) { var t = d.createElement("textarea"); t.innerHTML = s; return t.value; }
+  function arr(x) { return Array.isArray(x) ? x : x ? Object.keys(x).map(function (k) { return x[k]; }) : []; }
+  function api(u) { return I.u && I.u.api ? I.u.api(u) : fetch(u).then(function (r) { return r.json(); }); }
+  var CAL_T = "81322810", ASS_T = "81322811", BACHECA = "65116940", STAFF_G = 1;
+  var MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  var GG = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
+  function Y() { return I.YEARS || 40; }
+  function key(dt) { return dt.getFullYear() + "-" + (dt.getMonth() + 1) + "-" + dt.getDate(); }
+  function today() { var n = new Date(); return new Date(n.getFullYear() - Y(), n.getMonth(), n.getDate()); }
+  function lines(msg) { return unent(String(msg.content || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")).split("\n"); }
+  function msgsOf(t) { return api("/api.php?t=" + t).then(function (m) { return arr(m && m.messages); }).catch(function () { return []; }); }
+
+  /* gli eventi: righe «gg/mm/aaaa · evento» scritte dallo staff */
+  var EV = null;
+  function events() {
+    if (EV) return EV;
+    EV = msgsOf(CAL_T).then(function (ms) {
+      var out = [];
+      ms.forEach(function (m) {
+        if (!(m.user && m.user.group && +m.user.group.id === STAFF_G)) return;
+        lines(m).forEach(function (l) {
+          var x = l.match(/^\s*(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})\s*[·\-–:]\s*(.+)$/);
+          if (!x) return;
+          var y = +x[3]; if (y < 100) y += 1900; if (y > 2000) y -= Y();
+          out.push({ d: new Date(y, +x[2] - 1, +x[1]), t: x[4].trim() });
+        });
+      });
+      return out.sort(function (a, b) { return a.d - b.d; });
+    });
+    return EV;
+  }
+  /* le assenze: «dal gg/mm al gg/mm · motivo», date vere, che diventano date di gioco */
+  var AS = null;
+  function absences() {
+    if (AS) return AS;
+    AS = msgsOf(ASS_T).then(function (ms) {
+      var out = [], now = new Date();
+      ms.forEach(function (m, i) {
+        if (i === 0) return;
+        var who = (m.user || {}).nickname || "";
+        lines(m).forEach(function (l) {
+          var x = l.match(/^\s*dal\s+(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\s+al\s+(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\s*[·\-–:,]?\s*(.*)$/i);
+          if (!x) return;
+          var y1 = x[3] ? +x[3] : now.getFullYear(), y2 = x[6] ? +x[6] : y1;
+          if (y1 < 100) y1 += 2000; if (y2 < 100) y2 += 2000;
+          var a = new Date(y1, +x[2] - 1, +x[1]), b = new Date(y2, +x[5] - 1, +x[4], 23, 59);
+          if (b < a) b = new Date(y2 + 1, +x[5] - 1, +x[4], 23, 59);
+          out.push({ who: who, a: a, b: b, why: x[7].trim(), ga: new Date(a.getFullYear() - Y(), a.getMonth(), a.getDate()), gb: new Date(b.getFullYear() - Y(), b.getMonth(), b.getDate()) });
+        });
+      });
+      return out;
+    });
+    return AS;
+  }
+  I.absences = absences;
+  I.isAbsent = function (nick) { return absences().then(function (l) { var n = new Date(); return l.some(function (x) { return fold(x.who) === fold(nick) && x.a <= n && n <= x.b; }); }); };
+  /* le lezioni: discussioni di gioco che cominciano con «Lezione» */
+  var SUBJ = [["incantesimi", /incantesim|incanti/], ["trasfigurazione", /trasfigur/], ["pozioni", /pozion/], ["erbologia", /erbolog/], ["difesa", /difesa|arti oscure/], ["creature", /creatur|magizoolog/], ["storia", /storia/], ["astronomia", /astronom/], ["rune", /rune/], ["aritmanzia", /aritmanz/], ["divinazione", /divinaz/], ["babbanologia", /babbanolog/], ["volo", /volo|scopa/]];
+  var SNAME = { incantesimi: "Incantesimi", trasfigurazione: "Trasfigurazione", pozioni: "Pozioni", erbologia: "Erbologia", difesa: "Difesa contro le Arti Oscure", creature: "Cura delle Creature Magiche", storia: "Storia della Magia", astronomia: "Astronomia", rune: "Antiche Rune", aritmanzia: "Aritmanzia", divinazione: "Divinazione", babbanologia: "Babbanologia", volo: "Volo" };
+  var LS = null;
+  I.lessons = function () {
+    if (LS) return LS;
+    LS = (I.x && I.x.gameTopics ? I.x.gameTopics() : Promise.resolve([])).then(function (l) {
+      return l.filter(function (t) { return /^\s*lezion/i.test(t.title); }).map(function (t) {
+        var f = fold(t.title + " " + t.desc), s = "";
+        SUBJ.forEach(function (x) { if (!s && x[1].test(f)) s = x[0]; });
+        var yr = (f.match(/(\d)\s*(?:°|o|º)?\s*anno/) || [])[1] || "";
+        return { t: t.t, title: t.title, desc: t.desc, f: t.f, s: s, sn: SNAME[s] || "Lezione", yr: yr, start: t.start || t.last, last: t.last, by: t.startBy || "" };
+      }).sort(function (a, b) { return b.start - a.start; });
+    });
+    return LS;
+  };
+  /* quante lezioni ha seguito un personaggio, per materia */
+  I.lessonsOf = function (pgT) {
+    return I.lessons().then(function (L) {
+      return Promise.all(L.slice(0, 40).map(function (x) { return msgsOf(x.t).then(function (ms) { return ms.some(function (m) { return new RegExp("\\[pg[:=]" + pgT + "\\]", "i").test(String(m.content || "")); }) ? x : null; }); }));
+    }).then(function (r) {
+      var by = {};
+      r.filter(Boolean).forEach(function (x) { var k = x.s || "altro"; (by[k] = by[k] || []).push(x); });
+      return by;
+    });
+  };
+
+  /* ---------- la finestra ---------- */
+  var VIEW = null;
+  function moonOf(dt) { return I.u && I.u.moon ? I.u.moon(new Date(dt.getFullYear() + Y(), dt.getMonth(), dt.getDate(), 21)) : null; }
+  function grid(base, EVS, ABS, LES) {
+    var y = base.getFullYear(), m = base.getMonth(), first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), td = key(today()), o = "";
+    for (var i = 0; i < lead; i++) o += '<span class="i2-cal-d is-x"></span>';
+    for (var dd = 1; dd <= days; dd++) {
+      var dt = new Date(y, m, dd), k = key(dt), mo = moonOf(dt), full = mo && (mo.name === "Luna piena"), ev = EVS.filter(function (e) { return key(e.d) === k; }), ab = ABS.filter(function (a) { return dt >= new Date(a.ga.getFullYear(), a.ga.getMonth(), a.ga.getDate()) && dt <= a.gb; }), le = LES.filter(function (l) { var g = new Date(l.start); return key(new Date(g.getFullYear() - Y(), g.getMonth(), g.getDate())) === k; });
+      o += '<button type="button" class="i2-cal-d' + (k === td ? " is-today" : "") + (ev.length ? " has-ev" : "") + (full ? " is-full" : "") + '" data-cald="' + k + '"><b>' + dd + "</b>" +
+        (full ? '<i class="mo" title="Luna piena"></i>' : "") + '<span class="dots">' + (ev.length ? '<i class="ev"></i>' : "") + (le.length ? '<i class="le"></i>' : "") + (ab.length ? '<i class="ab"></i>' : "") + "</span></button>";
+    }
+    return o;
+  }
+  function dayInfo(k, EVS, ABS, LES) {
+    var p = k.split("-"), dt = new Date(+p[0], +p[1] - 1, +p[2]), mo = moonOf(dt);
+    var ev = EVS.filter(function (e) { return key(e.d) === k; }), ab = ABS.filter(function (a) { return dt >= new Date(a.ga.getFullYear(), a.ga.getMonth(), a.ga.getDate()) && dt <= a.gb; }), le = LES.filter(function (l) { var g = new Date(l.start); return key(new Date(g.getFullYear() - Y(), g.getMonth(), g.getDate())) === k; });
+    return "<h4>" + dt.getDate() + " " + MESI[dt.getMonth()] + " " + dt.getFullYear() + (mo ? "<small>" + esc(mo.name) + "</small>" : "") + "</h4>" +
+      (ev.length || le.length || ab.length ? "<ul>" + ev.map(function (e) { return '<li class="ev">' + esc(e.t) + "</li>"; }).join("") + le.map(function (l) { return '<li class="le"><a href="/?t=' + l.t + '">' + esc(l.title) + "</a></li>"; }).join("") + ab.map(function (a) { return '<li class="ab">' + esc(a.who) + " è assente" + (a.why ? " · " + esc(a.why) : "") + "</li>"; }).join("") + "</ul>" : '<p class="i2-empty">Un giorno qualunque al castello.</p>');
+  }
+  I.i2calendar = function () {
+    if (!I.i2pop) return;
+    var t = today(), term = I.u && I.u.term ? I.u.term(t) : "", sy = I.u && I.u.schoolYear ? I.u.schoolYear(t) : "", mo = moonOf(t);
+    VIEW = new Date(t.getFullYear(), t.getMonth(), 1);
+    I.i2pop('<div class="i2-cal"><header class="i2-cal-h"><div class="today"><small>Oggi, al castello</small><b>' + t.getDate() + "</b><span>" + MESI[t.getMonth()] + " " + t.getFullYear() + "</span></div>" +
+      '<div class="meta"><small>Il calendario del castello</small><h3>' + esc(term) + "</h3><p>Anno scolastico " + esc(sy) + (mo ? " · " + esc(mo.name) + (mo.full ? ", la piena tra " + mo.full + (mo.full === 1 ? " giorno" : " giorni") : "") : "") + "</p></div>" +
+      (I.u && I.u.moonSvg && mo ? '<div class="moon">' + I.u.moonSvg(mo.frac, 64) + "</div>" : "") + "</header>" +
+      '<div class="i2-cal-b"><section class="i2-cal-m"><nav><button type="button" data-calm="-1" aria-label="Mese precedente">‹</button><b data-calt></b><button type="button" data-calm="1" aria-label="Mese successivo">›</button></nav><div class="wk">' + GG.map(function (g) { return "<span>" + g + "</span>"; }).join("") + '</div><div class="g" data-calg><p class="i2-empty">Si sfoglia l’almanacco…</p></div><div class="i2-cal-day" data-calday></div>' +
+      '<p class="leg"><i class="ev"></i>evento <i class="le"></i>lezione <i class="ab"></i>assenza <i class="mo"></i>luna piena</p></section>' +
+      '<aside class="i2-cal-s"><section data-calturn><h4>Tocca a te</h4><p class="i2-empty">Si contano i turni…</p></section><section data-calev><h4>Prossimi eventi</h4></section><section data-calles><h4>Le lezioni</h4></section><section data-calabs><h4>Chi è via</h4></section></aside></div>' +
+      '<div class="i2-btns"><a class="i2-btn dark" href="/?act=Post&amp;CODE=02&amp;f=' + BACHECA + "&amp;t=" + ASS_T + '" data-calass>Segnala un’assenza</a><a class="i2-btn" href="/?t=' + CAL_T + '">' + (I.u && I.u.isStaff && I.u.isStaff() ? "Aggiungi un evento" : "Il calendario in Bacheca") + '</a><button type="button" class="i2-btn" data-i2close>Chiudi</button></div></div>', "is-cal");
+    var box = q(".i2-pop .i2-cal");
+    Promise.all([events(), absences(), I.lessons()]).then(function (r) {
+      var EVS = r[0], ABS = r[1], LES = r[2];
+      function paint() {
+        q("[data-calt]", box).textContent = MESI[VIEW.getMonth()] + " " + VIEW.getFullYear();
+        q("[data-calg]", box).innerHTML = grid(VIEW, EVS, ABS, LES);
+        var k = VIEW.getMonth() === t.getMonth() && VIEW.getFullYear() === t.getFullYear() ? key(t) : key(VIEW);
+        q("[data-calday]", box).innerHTML = dayInfo(k, EVS, ABS, LES);
+      }
+      paint();
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-calm]"); if (b) { VIEW = new Date(VIEW.getFullYear(), VIEW.getMonth() + +b.getAttribute("data-calm"), 1); paint(); return; }
+        var dd = e.target.closest("[data-cald]"); if (dd) { qa(".i2-cal-d.on", box).forEach(function (x) { x.classList.remove("on"); }); dd.classList.add("on"); q("[data-calday]", box).innerHTML = dayInfo(dd.getAttribute("data-cald"), EVS, ABS, LES); }
+      });
+      var up = EVS.filter(function (e) { return e.d >= new Date(t.getFullYear(), t.getMonth(), t.getDate()); }).slice(0, 5);
+      q("[data-calev]", box).insertAdjacentHTML("beforeend", up.length ? "<ul>" + up.map(function (e) { return '<li><b>' + e.d.getDate() + " " + MESI[e.d.getMonth()].slice(0, 3) + "</b><span>" + esc(e.t) + "</span></li>"; }).join("") + "</ul>" : '<p class="i2-empty">Nessun evento in vista.</p>');
+      q("[data-calles]", box).insertAdjacentHTML("beforeend", LES.length ? "<ul>" + LES.slice(0, 5).map(function (l) { return '<li><b>' + esc(l.sn) + (l.yr ? " · " + l.yr + "°" : "") + '</b><a href="/?t=' + l.t + '">' + esc(l.title) + "</a></li>"; }).join("") + "</ul>" : '<p class="i2-empty">Nessuna lezione aperta. Per aprirne una, intitola la discussione «Lezione di …».</p>');
+      var now = new Date(), cur = ABS.filter(function (a) { return a.b >= now; }).sort(function (a, b) { return a.a - b.a; });
+      q("[data-calabs]", box).insertAdjacentHTML("beforeend", cur.length ? "<ul>" + cur.slice(0, 6).map(function (a) { return "<li><b>" + esc(a.who) + "</b><span>" + a.a.getDate() + "/" + (a.a.getMonth() + 1) + " – " + a.b.getDate() + "/" + (a.b.getMonth() + 1) + (a.why ? " · " + esc(a.why) : "") + "</span></li>"; }).join("") + "</ul>" : '<p class="i2-empty">Tutti presenti.</p>');
+      /* i turni: chi è assente ha il turno in pausa */
+      Promise.all([I.x && I.x.turns ? I.x.turns() : Promise.resolve({ next: [], wait: [] }), I.d && I.d.chars ? I.d.chars() : Promise.resolve([])]).then(function (rr) {
+        var T = rr[0], PL = {};
+        (rr[1] || []).forEach(function (c) { PL[fold(c.nome)] = c.player || ""; });
+        var sec = q("[data-calturn]", box);
+        var rows = (T.next || []).slice(0, 5).map(function (x) { return '<li class="me"><a href="/?t=' + x.t + '&amp;view=getlastpost">' + esc(x.title) + "</a><span>tocca a " + esc(x.nextName || "te") + "</span></li>"; })
+          .concat((T.wait || []).slice(0, 4).map(function (x) { var paused = ABS.some(function (a) { return a.b >= now && a.a <= now && fold(PL[fold(x.nextName)] || x.nextName) === fold(a.who); }); return '<li><a href="/?t=' + x.t + '&amp;view=getlastpost">' + esc(x.title) + "</a><span>" + (paused ? "in pausa: " + esc(x.nextName) + " è via" : "tocca a " + esc(x.nextName || "un compagno")) + "</span></li>"; }));
+        sec.innerHTML = "<h4>Tocca a te</h4>" + (rows.length ? "<ul>" + rows.join("") + "</ul>" : '<p class="i2-empty">Nessuna scena ti aspetta.</p>');
+      });
+    });
+  };
+  /* la riga dell'assenza arriva già pronta */
+  d.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-calass]")) return;
+    var n = new Date(), a = new Date(n.getTime() + 864e5 * 2);
+    try { sessionStorage.setItem("inc2:prefill", JSON.stringify({ t: ASS_T, v: "dal " + n.getDate() + "/" + (n.getMonth() + 1) + " al " + a.getDate() + "/" + (a.getMonth() + 1) + " · " })); } catch (x) {}
+  });
+  /* il pulsante nella barra */
+  function button() {
+    var mw = q(".menuwrap");
+    if (!mw || q(".i2cal", mw)) return;
+    var b = d.createElement("button");
+    b.type = "button"; b.className = "i2cal"; b.title = "Il calendario del castello"; b.setAttribute("aria-label", "Il calendario del castello");
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/><path class="m" d="M14.5 13.2a3 3 0 1 0 .1 4.6 2.4 2.4 0 0 1-.1-4.6z"/></svg>';
+    b.addEventListener("click", I.i2calendar);
+    var fl = q(".i2floo", mw) || q(".i2acc", mw);
+    if (fl) mw.insertBefore(b, fl); else mw.appendChild(b);
+  }
+  function boot() { button(); }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 30); }); else setTimeout(boot, 30);
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · I LAVORI DEGLI ADULTI
+   Il campo Occupazione della scheda sceglie un lavoro della lista
+   (INC_DATA.LAVORI): nella scheda compare la sua carta, nel Manuale
+   l'elenco, e alla Gringott lo stipendio arriva il primo di ogni mese.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ").replace(/\s+/g, " ").trim(); }
+  function data() { return I.cxData ? I.cxData() : Promise.resolve(window.INC_DATA || {}); }
+  var ORDER = ["Apprendista all'Ufficio Misteri", "Cadetto Auror", "Auror", "Indicibile dell'Ufficio Misteri", "Avvocato davanti al Wizengamot", "Regolazione delle Creature Magiche", "Spezzaincantesimi della Gringott", "Impiegato della Gringott", "Assistente dello Speziale", "Insegnante a Hogwarts", "Guardiacaccia di Hogwarts", "Guaritore del San Mungo", "Obliviatore", "Locandiere del Paiolo Magico", "Giornalista della Gazzetta del Profeta", "Giocatore di Quidditch", "Allevatore di draghi", "Bottegaio a Hogsmeade", "Bottegaio a Diagon Alley", "Impiegato del Ministero"];
+  function find(L, occ) {
+    var f = fold(occ).replace(/[^a-z0-9 ]/g, " ");
+    if (!f) return null;
+    var byN = {}; L.forEach(function (j) { byN[j[0]] = j; });
+    var hit = null;
+    ORDER.concat(L.map(function (j) { return j[0]; })).some(function (n) { var j = byN[n]; if (j && new RegExp(j[5].replace(/\./g, ".?")).test(f)) { hit = j; return true; } return false; });
+    return hit;
+  }
+  I.jobOf = function (occ) { return data().then(function (D) { return find(D.LAVORI || [], occ); }); };
+  function card(j) {
+    var N = I.NAMES || {};
+    return '<article class="i2-job"><header><b>' + esc(j[0]) + '</b><em>' + j[2] + ' G <small>al mese</small></em></header><a class="w" href="/?f=' + esc(j[1]) + '">' + esc(N[j[1]] || "") + '</a><p><b>Per entrare</b> ' + esc(j[3]) + '</p><p class="fx"><b>Nel gioco</b> ' + esc(j[4]) + "</p></article>";
+  }
+  I.i2jobsList = function (host) {
+    if (!host) return;
+    data().then(function (D) { var L = (D.LAVORI || []).slice().sort(function (a, b) { return b[2] - a[2]; }); host.innerHTML = L.map(card).join(""); });
+  };
+  /* nella scheda: la carta del lavoro nel pannello Chi è (o in fondo, se non c'è) */
+  I.i2jobCard = function (cell, c) {
+    if (!c || !c.occupazione || /stud/i.test(c.ruolo || "")) return;
+    I.jobOf(c.occupazione).then(function (j) {
+      if (!j) return;
+      var host = q("#ds-anima", cell) || q("#ds-aspetto", cell) || q(".i2-fs-body", cell);
+      if (!host || q(".i2-job", cell)) return;
+      host.insertAdjacentHTML("beforeend", '<div class="i2-fs-job"><small>Il lavoro</small>' + card(j) + "</div>");
+    });
+  };
+  /* lo stipendio: un mese pagato ogni primo del mese da quando la scheda è stata approvata */
+  I.salaryOf = function (c) {
+    if (!c || !c.occupazione || /stud/i.test(c.ruolo || "")) return Promise.resolve(null);
+    return I.jobOf(c.occupazione).then(function (j) {
+      if (!j || !c.t || !I.u || !I.u.api) return null;
+      return I.u.api("/api.php?t=" + c.t).then(function (m) {
+        var ms = m && m.messages, first = Array.isArray(ms) ? ms[0] : ms ? ms[Object.keys(ms)[0]] : null;
+        var since = first && first.date ? new Date(first.date) : null;
+        if (!since || isNaN(since)) return { job: j, months: 0 };
+        var n = new Date(), months = (n.getFullYear() - since.getFullYear()) * 12 + (n.getMonth() - since.getMonth());
+        return { job: j, months: Math.max(0, months), since: since };
+      });
+    }).catch(function () { return null; });
+  };
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · LA MAPPA DEL MALANDRINO
+   Nelle sezioni di Hogwarts: la pianta del castello, del parco e di
+   Hogsmeade, con le impronte dei personaggi che hanno giocato lì negli
+   ultimi giorni. Ogni luogo porta alla sua sezione; si svela con la
+   formula e si richiude con «Fatto il misfatto».
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function arr(x) { return Array.isArray(x) ? x : x ? Object.keys(x).map(function (k) { return x[k]; }) : []; }
+  var HC = { grifondoro: "#8b2a22", serpeverde: "#24573f", corvonero: "#2b4a80", tassorosso: "#a07a1e" };
+  var KEY = "inc2:malandrino", DAYS = 10;
+  /* i luoghi: sezione, forma, etichetta, punto dove si fermano le impronte (mappa 1200 x 620) */
+  var P = [
+    ["65123518", "M440 150 H640 V260 H440 Z", "Sala Grande", 540, 205],
+    ["65123519", "M660 150 H860 V260 H660 Z", "Aule e corridoi", 760, 205],
+    ["65123520", "M220 150 H420 V260 H220 Z", "Biblioteca", 320, 205],
+    ["65123521", "M880 70 H990 V260 H880 Z", "Torri e sotterranei", 935, 170],
+    ["65123522", "M660 70 H860 V132 H660 Z", "Infermeria e uffici", 760, 100],
+    ["65123523", "M110 95 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0 Z", "Torre di Grifondoro", 150, 95],
+    ["65123525", "M1010 95 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0 Z", "Torre di Corvonero", 1050, 95],
+    ["65123524", "M220 70 H420 V132 H220 Z", "Sala comune di Tassorosso", 320, 100],
+    ["65123526", "M440 70 H640 V132 H440 Z", "Sotterranei di Serpeverde", 540, 100],
+    ["65123527", "M120 330 a90 46 0 1 0 180 0 a90 46 0 1 0 -180 0 Z", "Campo da Quidditch", 210, 332],
+    ["65123528", "M360 300 H520 V370 H360 Z", "Le serre", 440, 335],
+    ["65123529", "M620 400 l30 -28 l30 28 V450 H620 Z", "Capanna del guardiacaccia", 650, 425],
+    ["65123340", "M760 330 a170 70 0 1 0 340 0 a170 70 0 1 0 -340 0 Z", "Il Lago Nero", 930, 330],
+    ["65123341", "M60 440 H560 V600 H60 Z", "La Foresta Proibita", 310, 520],
+    ["65123342", "M780 450 H1150 V600 H780 Z", "Hogsmeade", 965, 470],
+    ["65123530", "M800 500 H900 V585 H800 Z", "Tre Manici di Scopa", 850, 545],
+    ["65123531", "M915 500 H1005 V585 H915 Z", "Testa di Porco", 960, 545],
+    ["65123532", "M1020 500 H1135 V540 H1020 Z", "Botteghe del villaggio", 1077, 520],
+    ["65123533", "M1060 552 l28 -14 l28 14 V590 H1060 Z", "Stamberga Strillante", 1088, 572]
+  ];
+  var CASTLE = "65123338", COMMON = "65123339";
+  function ink() {
+    var o = '<path class="w" d="M200 50 H1000 V280 H200 Z"/><path class="c" d="M200 140 H1000 M430 50 V280 M650 50 V280 M870 50 V280"/>' +
+      '<path class="c" d="M600 280 V330 C600 360 640 380 650 400 M420 280 C430 300 440 300 440 300 M200 260 C170 290 190 300 210 300 M1000 260 C1040 280 900 300 930 300 M650 450 C700 470 760 470 800 500 M600 280 C560 330 400 400 310 440"/>' +
+      '<g class="tr">' + [90, 140, 190, 240, 290, 340, 390, 440, 500].map(function (x, i) { var y = 470 + (i % 3) * 38; return '<path class="w" d="M' + x + " " + (y + 20) + " l14 -30 l14 30 Z M" + (x + 14) + " " + (y + 20) + ' v8"/>'; }).join("") + "</g>";
+    P.forEach(function (p) {
+      var small = /Tre Manici|Testa|Botteghe|Stamberga|Capanna|Torre di/.test(p[2]);
+      o += '<g class="r is-link" data-f="' + p[0] + '"><path class="w" d="' + p[1] + '"/><text class="rn' + (small ? " sm" : "") + '" x="' + p[3] + '" y="' + (p[4] + (/Foresta|Hogsmeade/.test(p[2]) ? -40 : /Lago/.test(p[2]) ? -30 : -14)) + '">' + esc(p[2]) + '</text><text class="rk" data-cnt="' + p[0] + '" x="' + p[3] + '" y="' + (p[4] + 30) + '"></text></g>';
+    });
+    return o + '<text class="rn2" x="600" y="30">Il castello di Hogwarts</text>';
+  }
+  function feet() { return '<path d="M-5 -3.2 C-2 -5.2 4 -4.6 5.4 -1.6 C6.2 .4 5 2.4 2.4 2.6 L-1.4 2.8 C-4.6 3 -6.6 -.8 -5 -3.2 Z"/><circle cx="-8.4" cy="-.2" r="2"/>'; }
+  function walker(u, i, still) {
+    var x = u.x, y = u.y, r = 18 + (i % 3) * 6, dur = 16 + (i * 5) % 9, col = u.col, path = "M" + (x - r) + " " + y + " a" + r + " " + (r * 0.6) + " 0 1 0 " + 2 * r + " 0 a" + r + " " + (r * 0.6) + " 0 1 0 " + -2 * r + " 0";
+    var steps = "";
+    for (var k = 0; k < 4; k++) steps += '<g class="ft" style="--o:' + (1 - k * 0.2) + '"><g transform="translate(0 ' + (k % 2 ? 4 : -4) + ") scale(" + (k % 2 ? "1.15 -1.15" : "1.15 1.15") + ')">' + feet() + "</g>" + (still ? "" : '<animateMotion dur="' + dur + 's" begin="' + (-i * 3 - k * 0.5) + 's" repeatCount="indefinite" rotate="auto" path="' + path + '"/>') + "</g>";
+    var w = Math.max(54, Math.round(u.n.length * 7 + 24));
+    return '<g class="wk" style="--wc:' + col + '"' + (still ? ' transform="translate(' + x + " " + y + ')"' : "") + ">" + steps + '<g class="tg"><a href="/?t=' + esc(u.t) + '"><path class="bn" style="--bc:' + col + '" d="M' + (-w / 2) + " -30 H" + w / 2 + " l-6 8 6 8 H" + -w / 2 + ' l6 -8 Z"/><text y="-18">' + esc(u.n) + "</text></a>" + (still ? "" : '<animateMotion dur="' + dur + 's" begin="' + (-i * 3) + 's" repeatCount="indefinite" path="' + path + '"/>') + "</g></g>";
+  }
+  /* chi ha giocato dove: l'ultimo messaggio con un personaggio, per ogni discussione recente */
+  function whoWhere() {
+    var hog = {}; P.forEach(function (p) { hog[p[0]] = p; });
+    return Promise.all([I.x && I.x.gameTopics ? I.x.gameTopics() : Promise.resolve([]), I.d && I.d.chars ? I.d.chars() : Promise.resolve([])]).then(function (r) {
+      var byT = {}; (r[1] || []).forEach(function (c) { byT[c.t] = c; });
+      var recent = (r[0] || []).filter(function (t) { return (hog[t.f] || t.f === CASTLE || t.f === COMMON) && Date.now() - t.last < DAYS * 864e5; }).sort(function (a, b) { return b.last - a.last; }).slice(0, 16);
+      return Promise.all(recent.map(function (t) {
+        return I.u.api("/api.php?t=" + t.t).then(function (m) {
+          var ms = arr(m && m.messages), last = null;
+          ms.forEach(function (x) { var c = String(x.content || "").match(/\[pg[:=](\d+)\]/i); if (c && byT[c[1]]) last = byT[c[1]]; });
+          return last ? { c: last, t: t } : null;
+        }).catch(function () { return null; });
+      }));
+    }).then(function (rows) {
+      var seen = {}, out = [], per = {};
+      rows.filter(Boolean).forEach(function (x) {
+        if (seen[x.c.t]) return;
+        seen[x.c.t] = 1;
+        var p = hog[x.t.f] || (x.t.f === COMMON ? hog["65123524"] : hog["65123518"]), n = per[p[0]] = (per[p[0]] || 0) + 1;
+        var hk = String(x.c.casa || "").toLowerCase().match(/grif|serp|corv|tass/), col = hk ? HC[{ grif: "grifondoro", serp: "serpeverde", corv: "corvonero", tass: "tassorosso" }[hk[0]]] : "#4a3423";
+        out.push({ n: x.c.nome, t: x.t.t, f: p[0], x: p[3] + ((n - 1) % 3 - 1) * 34, y: p[4] + Math.floor((n - 1) / 3) * 26, col: col });
+      });
+      return out;
+    });
+  }
+  function build(host, f) {
+    var on = (function () { try { return JSON.parse(localStorage.getItem(KEY) || "false"); } catch (e) { return false; } })(), still = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var m = d.createElement("section");
+    m.className = "i2-map i2-mal" + (on ? " is-on is-quick" : "");
+    m.innerHTML = '<header class="i2-map-hd"><span class="i2-sc">Messrs Lunastorta, Codaliscia, Felpato e Ramoso</span><h3>La Mappa del Malandrino</h3><button type="button" class="i2-map-off">Fatto il misfatto</button></header>' +
+      '<div class="i2-map-p"><svg class="i2-map-s" viewBox="0 0 1200 620" role="img" aria-label="La pianta di Hogwarts con le impronte di chi ha giocato negli ultimi giorni"><g class="i2-map-ink">' + ink() + '</g><g class="i2-map-w"></g></svg>' +
+      '<div class="i2-map-veil"><button type="button" class="i2-map-on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L16 8M18 3v3M16.5 4.5h3"/></svg>Giuro solennemente di non avere buone intenzioni</button><small>Tocca la pergamena con la bacchetta</small></div></div>' +
+      '<p class="i2-mal-note">Le impronte sono i personaggi che hanno scritto qui negli ultimi ' + DAYS + ' giorni. Ogni luogo porta alla sua sezione.</p>';
+    host.parentNode.insertBefore(m, host);
+    var svg = q("svg.i2-map-s", m), W = q(".i2-map-w", m);
+    var here = q('.r[data-f="' + f + '"]', m); if (here) here.classList.add("is-here");
+    var loaded = false;
+    function load() {
+      if (loaded) return; loaded = true;
+      whoWhere().then(function (l) {
+        W.innerHTML = l.map(function (u, i) { return walker(u, i, still); }).join("");
+        var cnt = {}; l.forEach(function (u) { cnt[u.f] = (cnt[u.f] || 0) + 1; });
+        Object.keys(cnt).forEach(function (k) { var t = q('[data-cnt="' + k + '"]', m); if (t) t.textContent = cnt[k] + (cnt[k] === 1 ? " impronta" : " impronte"); });
+      });
+    }
+    function reveal(v, quick) { m.classList.toggle("is-on", v); m.classList.toggle("is-quick", !!quick); try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} if (v) load(); }
+    if (on) load();
+    m.addEventListener("click", function (e) {
+      if (e.target.closest(".i2-map-on")) { reveal(true); return; }
+      if (e.target.closest(".i2-map-off")) { reveal(false); return; }
+      var r = e.target.closest(".r[data-f]"); if (r && m.classList.contains("is-on") && !e.target.closest("a")) location.assign("/?f=" + r.getAttribute("data-f"));
+    });
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { es.forEach(function (en) { try { if (en.isIntersecting) svg.unpauseAnimations(); else svg.pauseAnimations(); } catch (x) {} }); }).observe(m);
+  }
+  I.i2malandrino = function () {
+    if (d.body.id !== "forum" || !I.u || !I.u.fid) return;
+    var f = String(I.u.fid()), hog = (I.u.areaOf && I.u.areaOf(f) === "hogwarts") || P.some(function (p) { return p[0] === f; }) || f === CASTLE || f === COMMON;
+    if (!hog || q(".i2-mal")) return;
+    var host = q(".i2-sectools") || q(".forum") || q("#i2bx");
+    if (host) build(host, f);
+  };
+  function boot() { try { I.i2malandrino(); } catch (e) {} }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 600); }); else setTimeout(boot, 600);
 })();
 
 /* =====================================================================
@@ -3440,7 +4040,8 @@
   function parseSheet(raw) {
     var lines = String(raw || "").replace(/\r/g, "").split("\n"), c = { secs: {}, order: [] }, cur = null;
     lines.forEach(function (ln) {
-      var h = ln.match(/^\s*\[b\]\s*([^\[\]]{2,40}?)\s*\[\/b\]\s*:?\s*$/i) || ln.match(/^\s*<b>\s*([^<>]{2,40}?)\s*<\/b>\s*:?\s*$/i);
+      var lx = ln.replace(/<\/?(?:span|font|u|i|em)\b[^>]*>/gi, "").replace(/<(\/?)strong\b[^>]*>/gi, "<$1b>");
+      var h = lx.match(/^\s*\[b\]\s*([^\[\]]{2,40}?)\s*\[\/b\]\s*:?\s*$/i) || lx.match(/^\s*<b>\s*([^<>]{2,40}?)\s*<\/b>\s*:?\s*$/i);
       if (h) {
         cur = fold(h[1]);
         c.secs[cur] = [];
@@ -4241,7 +4842,7 @@
         '<svg class="i2-frog-rim" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,0.8 99.2,36 81,99.2 19,99.2 0.8,36"/><polygon class="in" points="50,4.2 95.6,37.2 78.4,96 21.6,96 4.4,37.2"/></svg></div></div>' +
       '<div class="i2-fs-id"><div class="i2-fs-k"><span>Ministero della Magia · Ufficio Registrazione della Popolazione Magica</span><span>Fascicolo N° ' + no + '</span></div><i class="i2-fs-stamp">' + esc(lab) + "</i>" +
       (c.alias ? '<small class="i2-fs-alias">detto “' + esc(c.alias) + "”</small>" : "") + "<h2>" + esc(c.nome) + (c.status === "cimitero" ? " †" : "") + "</h2>" +
-      '<div class="i2-fs-tags">' + (H ? '<span class="i2-ribbon" style="--h:' + (HV[hk] || "var(--gold)") + '">' + H.n + "</span>" : "") + (dk ? '<span class="i2-fs-chip"><i></i>' + esc(dk.n) + "</span>" : "") + (SYS && SYS.archOf && SYS.archOf(c) ? '<span class="i2-fs-chip is-arch">' + esc(SYS.archOf(c).n) + "</span>" : "") + (c.archetipo ? '<span class="i2-fs-chip a">' + esc(c.archetipo) + "</span>" : "") + "</div>" +
+      '<div class="i2-fs-tags">' + (H ? '<span class="i2-ribbon" style="--h:' + (HV[hk] || "var(--gold)") + '">' + H.n + "</span>" : "") + (dk ? '<span class="i2-fs-chip"><i></i>' + esc(dk.n) + "</span>" : "") + (SYS && SYS.archOf && SYS.archOf(c) ? '<span class="i2-fs-chip is-arch">' + esc(SYS.archOf(c).n) + "</span>" : "") + (c.archetipo && !(SYS && SYS.archOf && SYS.archOf(c)) ? '<span class="i2-fs-chip a">' + esc(c.archetipo) + "</span>" : "") + "</div>" +
       '<p class="i2-fs-role">' + esc(subOf(c)) + "</p>" + (c.citazione ? "<blockquote>«" + esc(c.citazione.replace(/^["“«]|["”»]$/g, "")) + "»</blockquote>" : "") +
       '<dl class="i2-fs-facts">' + facts.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl></div></header>" +
       panels(parts) + "</article>";
@@ -4333,6 +4934,7 @@
     } else if (I.i2knowFill) I.i2knowFill(cell, c);
     /* il baule: ogni oggetto trova la sua bottega e il suo prezzo */
     var bl = q("[data-baule]", cell);
+    if (!bl && I.i2grinBaule) I.i2grinBaule(cell, c);
     if (bl && I.cxData) I.cxData().then(function (D) {
       var shops = (D.mercato || {}).shops || [], O = D.OGGETTI || {}, B = (D.BOCCINI || {}).bottega || [], known = 0, val = 0;
       function fz(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ").replace(/\(.*?\)/g, "").trim(); }
@@ -4349,10 +4951,12 @@
           q("em", b).textContent = shop[1][1];
         } else if (sp) { b.classList.add("is-boc"); q("small", b).textContent = "Bottega dei Boccini"; q("em", b).textContent = sp[1] + " B"; }
       });
+      if (I.i2grinBaule) I.i2grinBaule(cell, c);
       var sm = q("[data-baule-sum]", cell);
       if (sm) sm.textContent = known ? (known === 1 ? "Un oggetto viene" : known + " oggetti vengono") + " dalle botteghe del Mercato" + (val ? ", per un valore di circa " + val + " Galeoni." : ".") : "Nessun oggetto del Mercato: sono tutte cose di famiglia o trovate per strada.";
       fit();
     });
+    if (I.i2jobCard) I.i2jobCard(cell, c);
     /* i legami che hanno una scheda diventano link */
     qa("[data-bond]", cell).forEach(function (b) {
       I.d.byName(b.getAttribute("data-bond")).then(function (x) { if (x) b.innerHTML = '<a href="/?t=' + x.t + '">' + esc(x.nome) + "</a>"; });
@@ -4857,7 +5461,7 @@
     return api("/api.php?f=" + f).then(function (j) {
       return (j.threads || []).map(function (t) {
         var i = t.info || {};
-        return { t: String(t.id), title: t.title || "", desc: t.desc || "", f: String(f), last: Date.parse(i.last && i.last.date) || 0, lastBy: (i.last && i.last.name) || "", status: i.status || "", pinned: +i.pinned || 0 };
+        return { t: String(t.id), title: t.title || "", desc: t.desc || "", f: String(f), last: Date.parse(i.last && i.last.date) || 0, lastBy: (i.last && i.last.name) || "", start: Date.parse(i.start && i.start.date) || 0, startBy: (i.start && i.start.name) || "", status: i.status || "", pinned: +i.pinned || 0 };
       });
     }).catch(function () { return []; });
   }
@@ -4985,6 +5589,8 @@
       var nm = s.n || s.name || "";
       if (nm) items.push({ g: "Compendio", n: nm, s: "Mercato", h: compHref("mercato"), k: fold(nm + " " + (s.d || s.ds || "")) });
     });
+    var OG = D.OGGETTI || {};
+    ((D.mercato || {}).shops || []).forEach(function (s) { (s.items || []).forEach(function (it) { items.push({ g: "Compendio", n: it[0], s: "Mercato · " + (s.n || "") + " · " + it[1], h: compHref("mercato") + "#q=" + encodeURIComponent(it[0]), k: fold(it[0] + " " + ((OG[it[0]] || [])[0] || "")) }); }); });
     Object.keys(NAMES).forEach(function (f) {
       items.push({ g: "Luoghi e sezioni", n: NAMES[f], s: isGame(f) ? ((AREAS[areaOf(f)] || {}).n || "Luogo di gioco") : "Fuori dal gioco", h: "/?f=" + f, k: fold(NAMES[f]) });
     });
@@ -5273,7 +5879,7 @@
     safe(xSearchPage, "ricerca");
     safe(function () { xIcons(d); }, "icone");
   }
-  I.x = { find: xFind, notebook: xNotebook, turns: xTurns, members: xMembers };
+  I.x = { find: xFind, notebook: xNotebook, turns: xTurns, members: xMembers, gameTopics: xGameTopics, allTopics: xAllTopics };
   /* =====================================================================
      v10 · IL CASTELLO VIVO
      la scena del castello sul lago, il tempo che fa, la luce della
