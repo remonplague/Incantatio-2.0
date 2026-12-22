@@ -86,6 +86,8 @@
   /* ---------- il personaggio nei post: la tessera nera a sinistra ---------- */
   function track(n) { n = Math.max(0, Math.min(9, parseInt(n, 10) || 0)); var s = ""; for (var i = 0; i < 9; i++) s += "<i" + (i < n ? ' class="on"' : "") + "></i>"; return '<span class="i2-trk" title="Stress ' + n + ' su 9">' + s + "</span>"; }
   function portrait(c) { var u = c.ritratto || ""; if (/^\d{9,}-/.test(u) && I.PH) u = I.PH(u, 420); return u; }
+  function portraitUrl(u, w) { u = u || ""; if (/^\d{9,}-/.test(u) && I.PH) u = I.PH(u, w || 120); return u; }
+  function txt(e) { return e ? String(e.textContent || "").replace(/\s+/g, " ").trim() : ""; }
   function aura(c) {
     var dsc = String(c.disciplina || "").toLowerCase(), i, s = "";
     if (/veggent/.test(dsc)) {
@@ -279,27 +281,59 @@
       if (!board || board.getAttribute("data-i2")) return;
       board.setAttribute("data-i2", "1");
       board.classList.add("i2-board");
+      /* come nel prototipo: il titoletto «Il castello» sopra le categorie */
+      if (!q("#i2hcast")) board.insertAdjacentHTML("beforebegin", '<div class="i2-hsec" id="i2hcast"><h2>Il castello</h2><span class="i2-sc">le sezioni del forum</span></div>');
       var shut = (store("shut") || "").split(",");
       var AREAS = I.AREAS || {}, catDesc = {};
       Object.keys(AREAS).forEach(function (a) { catDesc[AREAS[a].cat] = AREAS[a].s; });
       qa(":scope > li.skin_tbl", board).forEach(function (li) {
         li.classList.add("i2-cat");
         if (shut.indexOf(li.id) > -1) li.classList.add("shut");
-        var h2 = q(".mtitle", li), right = q(".mback_right", li);
-        if (h2 && catDesc[li.id] && !q(".i2-catd", li)) h2.insertAdjacentHTML("afterend", '<p class="i2-catd">' + esc(catDesc[li.id]) + "</p>");
-        if (right && !q(".i2-tg", right)) right.insertAdjacentHTML("beforeend", '<span class="i2-tg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>');
-        var head = q("table.mback", li);
-        if (head) head.addEventListener("click", function (e) {
-          if (e.target.closest("a")) return;
+        if (q(":scope > .i2-cath", li)) return;
+        var t = txt(q(".mtitle", li)) || "Sezioni";
+        var hd = d.createElement("header");
+        hd.className = "i2-cath";
+        hd.innerHTML = "<h3>" + esc(t) + "</h3>" + (catDesc[li.id] ? "<p>" + esc(catDesc[li.id]) + "</p>" : "") + '<span class="i2-tg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>';
+        li.insertBefore(hd, li.firstChild);
+        var mb = q(":scope > .mainbg", li); if (mb) mb.classList.add("i2-catb");
+        hd.addEventListener("click", function () {
           li.classList.toggle("shut");
           store("shut", qa(".i2-cat.shut").map(function (x) { return x.id; }).join(","));
         });
       });
+      var work = [];
       qa("li[id^=f]", board).forEach(function (f) {
-        var id = f.id.slice(1), aa = q(".aa", f);
+        if (f.getAttribute("data-i2r")) return;
+        f.setAttribute("data-i2r", "1");
+        f.classList.add("i2-fr");
+        var id = f.id.slice(1), aa = q(".aa", f), yy = q(".yy", f), zz = q(".zz", f);
         if (aa && !q(".i2-fico", aa)) aa.insertAdjacentHTML("afterbegin", '<span class="i2-fico' + (/(^|\s)on(\s|$)/.test(f.className) ? " new" : "") + '">' + icoSvg(FI[id] || (I.PLACES && I.PLACES[id] ? "torre" : "bacchetta")) + "</span>");
+        var n = (yy ? txt(yy) : "").match(/\d[\d.]*/g) || [], top = parseInt(String(n[0] || "0").replace(/\./g, ""), 10) || 0, rep = parseInt(String(n[1] || "0").replace(/\./g, ""), 10) || 0;
+        if (yy) yy.insertAdjacentHTML("beforeend", '<div class="i2-cnt"><b>' + top.toLocaleString("it-IT") + "</b> discussion" + (top === 1 ? "e" : "i") + "<br><b>" + (top + rep).toLocaleString("it-IT") + "</b> messagg" + (top + rep === 1 ? "io" : "i") + "</div>");
+        var where = zz && q(".where a", zz), who = zz && q(".who a", zz), when = zz && q(".when", zz);
+        if (zz) {
+          if (where) {
+            var wt = U.parseWhen && when ? U.parseWhen(txt(when)) : 0, m = (where.getAttribute("href") || "").match(/[?&]t=(\d+)/);
+            zz.insertAdjacentHTML("beforeend", '<div class="i2-last"><span class="i2-lph"><b class="i2-ini">' + esc(txt(who).charAt(0) || "?") + '</b></span><div><a href="' + esc(where.getAttribute("href")) + '">' + esc(txt(where)) + "</a><small><span class=\"n\">" + esc(txt(who)) + "</span> · " + esc(wt && U.ago ? U.ago(wt) : txt(when)) + "</small></div></div>");
+            if (m) work.push({ f: f, t: m[1], key: txt(when) + "|" + (top + rep) });
+          } else zz.insertAdjacentHTML("beforeend", '<div class="i2-last none">Ancora nessuna storia. Sarai il primo?</div>');
+        }
         f.addEventListener("click", function (e) { if (e.target.closest("a, input, button")) return; var a = q("h3 a", f); if (a) location.href = a.href; });
       });
+      /* il ritratto di chi ha scritto per ultimo (il personaggio, se c'e') */
+      if (I.turnOf) {
+        var i = 0;
+        (function next() {
+          var w = work[i++]; if (!w) return;
+          I.turnOf(w.t, w.key).then(function (tr) {
+            if (tr && tr.last) {
+              var ph = q(".i2-lph", w.f), nm = q(".i2-last small .n", w.f), u = tr.pics[tr.last];
+              if (ph && u) ph.innerHTML = '<img src="' + esc(portraitUrl(u, 120)) + '" alt="" loading="lazy" referrerpolicy="no-referrer">';
+              if (nm && tr.names[tr.last]) nm.textContent = tr.names[tr.last];
+            }
+          }).then(next, next);
+        })();
+      }
     }
 
     /* ---------- la Coppa delle Case e la Sala dei Trofei ---------- */
@@ -371,24 +405,41 @@
       var t = st.textContent.replace(/\s+/g, " ");
       var o = { at: Date.now() };
       var m;
-      if ((m = t.match(/([\d.]+)\s+(?:utenti|iscritti)/i))) o.users = m[1];
+      if ((m = t.match(/([\d.]+)\s+(?:utenti|iscritti)(?! attivi| pubblici| anonimi)/i))) o.users = m[1];
       if ((m = t.match(/([\d.]+)\s+messaggi/i))) o.posts = m[1];
       if ((m = t.match(/([\d.]+)\s+discussioni/i))) o.topics = m[1];
-      if ((m = t.match(/record[^\d]*([\d.]+)/i))) o.rec = m[1];
-      var nu = q('ul.stats a[href*="showuser"], ul.stats a[class*="user"]');
-      var last = qa("ul.stats a").filter(function (a) { return /act=Profile|showuser/.test(a.getAttribute("href") || ""); }).pop();
-      if (last) o.last = last.textContent.trim();
-      o.online = qa("ul.stats .online a, ul.stats [class*=online] a").map(function (a) { return a.textContent.trim(); }).filter(Boolean).slice(0, 12);
+      if ((m = t.match(/massimo[^\d]*?([\d.]+)/i)) || (m = t.match(/record[^\d]*([\d.]+)/i))) o.rec = m[1];
+      var nw = qa("ul.stats a").filter(function (a) { return /act=Profile/.test(a.getAttribute("href") || "") && !a.closest("ol.users"); }).pop();
+      if (nw) { o.last = txt(nw); o.lastMid = ((nw.getAttribute("href") || "").match(/MID=(\d+)/) || [])[1] || ""; }
+      o.online = qa("ul.stats ol.users li a").map(function (a) { return { n: txt(a), mid: ((a.getAttribute("href") || "").match(/MID=(\d+)/) || [])[1] || "", staff: /amministrat|moderat|founder|gruppo1\b/.test(a.className) }; }).filter(function (u) { return u.n; }).slice(0, 30);
       return o;
     }
+    var HCOLS = { grifondoro: "var(--gr)", serpeverde: "var(--se)", corvonero: "var(--co)", tassorosso: "var(--ta)" };
     function statsBox() {
       var o = BOARD ? statsRead() : null;
       if (o) store("stats", JSON.stringify(o));
-      try { if (o) localStorage.setItem("inc2:stats", JSON.stringify(o)); } catch (e) {}
       if (!o) { try { o = JSON.parse(store("stats") || "null"); } catch (e) { o = null; } }
-      function put(id, v) { var e = q(id); if (e && v) e.textContent = v; }
-      if (o) { put("#i2spo", o.posts); put("#i2sto", o.topics); put("#i2sus", o.users); if (o.last) put("#i2slast", "L’ultimo arrivato al castello è " + o.last + ". Benvenuto."); }
-      if (I.d && I.d.chars) I.d.chars(function (x) { return x.status === "approvata" || x.status === "png"; }).then(function (l) { put("#i2spg", String(l.length)); });
+      function put(id, v) { var e = q(id); if (e && v != null && v !== "") e.textContent = v; }
+      if (o) { put("#i2spo", o.posts); put("#i2srec", o.rec); }
+      if (C.xGameTopics) C.xGameTopics().then(function (l) { put("#i2sto", String((l || []).length)); }).catch(function () { if (o) put("#i2sto", o.topics); });
+      else if (o) put("#i2sto", o.topics);
+      if (!I.d || !I.d.chars) return;
+      I.d.chars(function (x) { return x.status === "approvata" || x.status === "png"; }).then(function (l) {
+        put("#i2spg", String(l.length));
+        var byMid = {}; l.forEach(function (c) { if (c.mid && !byMid[c.mid]) byMid[c.mid] = c; });
+        var nl = q("#i2slast");
+        if (nl && o && o.last) {
+          var pc = o.lastMid && byMid[o.lastMid];
+          nl.innerHTML = pc ? "L’ultimo arrivo è <a href=\"#\" data-i2pg=\"" + esc(pc.t) + "\">" + esc(pc.nome) + "</a>, di " + esc(o.last) + ". Benvenuto." : "L’ultimo arrivato al castello è <b>" + esc(o.last) + "</b>. Benvenuto.";
+        }
+        var box = q("#i2online");
+        if (box && o && o.online && o.online.length) {
+          box.innerHTML = o.online.map(function (u) {
+            var pc = byMid[u.mid], hk = pc ? hkey(pc.casa) : "", col = u.staff ? "var(--st)" : hk ? HCOLS[hk] : "var(--ink3)", img = pc ? portraitUrl(pc.ritratto, 90) : "";
+            return '<a class="i2on" href="/?act=Profile&amp;MID=' + esc(u.mid) + '" style="--h:' + col + '"' + (pc ? ' title="' + esc(pc.nome) + '"' : "") + ">" + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "<i>" + esc(u.n.charAt(0)) + "</i>") + esc(u.n) + "</a>";
+          }).join("");
+        }
+      });
     }
 
     /* ---------- testata delle sezioni e delle giocate: la fascia scura ---------- */
@@ -445,6 +496,7 @@
     if (BOARD) safe(rail, "pallini");
     var ol = q(".forum ol.big_list"); if (ol) new MutationObserver(function () { topicRows(); }).observe(ol, { childList: true });
     B.classList.add("doni-ready");
+    if (window.INC_LIFT) window.INC_LIFT();
   };
 })();
 
@@ -782,6 +834,32 @@
       });
     }
     dress();
+    /* fuori dal gioco: la tessera dell'account, nello stesso stile della tessera del personaggio */
+    var HCOL = { grifondoro: "var(--gr)", serpeverde: "var(--se)", corvonero: "var(--co)", tassorosso: "var(--ta)" };
+    function ucard(p) {
+      var det = q("tr.center td.left .details", p);
+      if (!det || q(".i2-ucard", det)) return;
+      var nickA = q("tr.title2.top td.left .nick a", p), nick = txt(nickA), prof = nickA ? nickA.getAttribute("href") : "#";
+      var mid = (prof.match(/MID=(\d+)/) || [])[1] || "";
+      var av = q("a.avatar img", det), avu = av ? av.getAttribute("src") : "";
+      if (/avatar_nn/.test(avu)) avu = "";
+      var grp = txt(q(".u_group dd", det)), ttl = txt(q(".u_title", det)), posts = txt(q(".u_posts dd", det)), stat = txt(q(".u_status dd", det));
+      var staff = /staff|admin|mod/i.test(grp);
+      var html = '<div class="i2-mini i2-ucard">' +
+        '<a class="i2-uav" href="' + esc(prof) + '" aria-label="Profilo di ' + esc(nick) + '">' + (avu ? '<img src="' + esc(avu) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<b class="i2-ini">' + esc(nick.charAt(0) || "?") + "</b>") + "</a>" +
+        "<h4>" + esc(nick) + "</h4>" + (grp ? '<span class="i2-ribbon" style="--h:' + (staff ? "var(--st)" : "#6d5b4d") + '">' + esc(grp) + "</span>" : "") +
+        (ttl ? '<p class="i2-role">' + esc(ttl) + "</p>" : "") +
+        '<div class="i2-kv">' + (posts ? "<div><span>Messaggi</span>" + esc(posts) + "</div>" : "") + (stat ? "<div><span>Stato</span>" + esc(stat) + "</div>" : "") + "</div>" +
+        '<div class="i2-upl" hidden>I suoi personaggi</div><div class="i2-upgs"></div>' +
+        '<div class="i2-acts"><a href="' + esc(prof) + '">Profilo</a>' + (mid ? '<a href="/?act=Msg&amp;CODE=4&amp;MID=' + esc(mid) + '">Gufo</a>' : "") + "</div></div>";
+      det.insertAdjacentHTML("afterbegin", html);
+      if (mid && I.d && I.d.chars) I.d.chars(function (c) { return String(c.mid) === mid && (c.status === "approvata" || c.status === "png"); }).then(function (l) {
+        if (!l || !l.length) return;
+        var box = q(".i2-ucard .i2-upgs", det), lb = q(".i2-ucard .i2-upl", det);
+        box.innerHTML = l.slice(0, 6).map(function (c) { var hk = String(c.casa || "").toLowerCase().match(/grif|serp|corv|tass/); var col = hk ? HCOL[{ grif: "grifondoro", serp: "serpeverde", corv: "corvonero", tass: "tassorosso" }[hk[0]]] : ""; return '<button type="button" data-i2pg="' + esc(c.t) + '" title="' + esc(c.nome) + '"' + (col ? ' style="--h:' + col + '"' : "") + ">" + face(c.ritratto, c.nome) + "</button>"; }).join("");
+        if (lb) lb.hidden = false;
+      });
+    }
     /* gli a capo diventano paragrafi, come in un libro */
     function paras(cell) {
       if (cell.getAttribute("data-i2pp") || q(".inc-ds, .inc-sheet, .inc-faces", cell)) return;
@@ -815,8 +893,11 @@
         if (!bt) return;
         bt.classList.add("i2-pfoot");
         qa(".mini_buttons.lt, .p_up, .Break", bt).forEach(hide);
-        var lab = q(".rt label", bt); if (lab) lab.textContent = "Cita insieme";
+        /* «cita insieme» sale tra le azioni in testa al post */
+        var mrt = q(".rt", bt), lab = mrt && q("label", mrt), chk = mrt && q("input[type=checkbox]", mrt), hrt = q("tr.title2.top td.right .rt", p);
+        if (lab && chk && hrt && !q(".i2-mq", hrt)) { lab.textContent = "Cita insieme"; lab.classList.add("i2-mq"); lab.insertBefore(chk, lab.firstChild); hrt.insertBefore(lab, hrt.firstChild); }
         var pg = p.getAttribute("data-pg");
+        if (!pg) ucard(p);
         if (pg && I.d && I.d.byT) I.d.byT(pg).then(function (c) {
           var f = c && (c.citazione || c.frase);
           if (f && !q(".i2-sig", bt)) bt.insertAdjacentHTML("afterbegin", '<div class="i2-sig">«' + esc(String(f).replace(/^[«"“]+|[»"”]+$/g, "")) + "»</div>");
@@ -830,10 +911,42 @@
 
     /* la risposta rapida: un foglio, non un modulo */
     var fr = q("#newReply .fast.send") || q("#newReply");
-    if (fr && !q(".i2-rhead", fr)) {
-      fr.classList.add("i2-reply");
-      fr.insertAdjacentHTML("afterbegin", '<div class="i2-rhead"><span class="i2-sc">' + (game ? "La tua mossa" : "Due righe") + "</span><h3>" + (game ? "Continua la giocata" : "Rispondi") + "</h3></div>");
+    if (fr && !fr.classList.contains("i2-reply")) { fr.classList.add("i2-reply"); replyDress(fr, game); }
+  }
+  /* la risposta come nel prototipo: a sinistra il ritratto di chi scrive, a destra il foglio */
+  function replyDress(fr, game) {
+    var tbl = q(":scope > .skin_tbl", fr) || fr, who = q(".inc-who", fr), sel = who && q("select", who);
+    var bottomLeft = q(".bottom-editor > .left", fr) || q(".bottom-addons > div", fr);
+    if (sel && bottomLeft && !q(".i2-as", fr)) {
+      var as = d.createElement("label");
+      as.className = "i2-as";
+      as.textContent = "Scrivi come ";
+      as.appendChild(sel);
+      bottomLeft.insertBefore(as, bottomLeft.firstChild);
     }
+    var ta = q("textarea#Post", fr);
+    if (!I.d || !I.d.mine || !I.d.byT) { fr.classList.add("i2-nomini"); return; }
+    var mini = d.createElement("div");
+    mini.className = "i2-rmini";
+    tbl.insertBefore(mini, tbl.firstChild);
+    function paint() {
+      var t = (sel && sel.value) || (I.d.current && I.d.current());
+      if (!t) { mini.innerHTML = ""; fr.classList.add("i2-nomini"); return; }
+      I.d.byT(t).then(function (c) {
+        if (!c) { fr.classList.add("i2-nomini"); return; }
+        fr.classList.remove("i2-nomini");
+        var side = d.createElement("div"); side.innerHTML = I.pgSide ? I.pgSide(c) : "";
+        var av = q(".i2-av", side);
+        mini.innerHTML = "";
+        if (av) mini.appendChild(av);
+        mini.insertAdjacentHTML("beforeend", "<b>" + esc(c.nome) + "</b>");
+        if (ta && !ta.getAttribute("data-i2ph")) { ta.setAttribute("data-i2ph", "1"); ta.placeholder = "Scrivi come " + c.nome + "…"; }
+        else if (ta) ta.placeholder = "Scrivi come " + c.nome + "…";
+      });
+    }
+    if (!game && !sel) { fr.classList.add("i2-nomini"); mini.remove(); return; }
+    paint();
+    if (sel) sel.addEventListener("change", paint);
   }
 
   /* =================================================================
@@ -872,9 +985,11 @@
     if (send && !send.classList.contains("i2-reply")) {
       send.classList.add("i2-reply", "i2-full");
       var tt = q(".skin_tbl > table.mback", send); if (tt) hide(tt);
+      replyDress(send, !!(U.isGame && U.isGame(f)));
     }
   }
 
+  I.turnOf = turnOf;
   window.DONI_PAGES = function () {
     function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
     safe(sectionPage, "sezione");
@@ -1244,7 +1359,7 @@
 
   /* ---------- la scheda: "Campo: valore" e [b]Sezione[/b] ---------- */
   var FIELDS = {
-    disciplina: "disciplina", classe: "disciplina", vocazione: "disciplina", studiare: "studiare", scrutare: "scrutare", rintracciare: "rintracciare", preparare: "preparare", duellare: "duellare", sgattaiolare: "sgattaiolare", destreggiarsi: "destreggiarsi", scardinare: "scardinare", percepire: "percepire", imporsi: "imporsi", frequentare: "frequentare", convincere: "convincere", stress: "stress", traumi: "traumi", trauma: "traumi", ferite: "ferite", doti: "doti", dote: "doti", galeoni: "galeoni",
+    disciplina: "disciplina", classe: "disciplina", vocazione: "disciplina", studiare: "studiare", scrutare: "scrutare", rintracciare: "rintracciare", preparare: "preparare", duellare: "duellare", sgattaiolare: "sgattaiolare", destreggiarsi: "destreggiarsi", scardinare: "scardinare", percepire: "percepire", imporsi: "imporsi", frequentare: "frequentare", convincere: "convincere", stress: "stress", traumi: "traumi", trauma: "traumi", ferite: "ferite", doti: "doti", dote: "doti", galeoni: "galeoni", archetipo: "archetipo", bilancia: "bilancia", principi: "bilancia", abilita: "abilita", "abilita speciali": "abilita",
     nome: "nome", "nome completo": "nome", ritratto: "ritratto", immagine: "ritratto", avatar: "ritratto",
     soprannome: "alias", alias: "alias", casa: "casa", scuola: "casa", ruolo: "ruolo", anno: "anno", "anno scolastico": "anno",
     occupazione: "occupazione", lavoro: "occupazione", professione: "occupazione", sangue: "sangue", "stato di sangue": "sangue",
@@ -1289,7 +1404,7 @@
     var n = num(v) || 0;
     return n <= 0 ? "Puro di cuore" : n < 4 ? "Pragmatico" : n < 8 ? "Subdolo" : n < 12 ? "Spietato" : "Ignobile";
   }
-  /* livello -> anno a Hogwarts (W.A.N.D.S.) */
+  /* livello -> anno a Hogwarts (vecchie schede) */
   function levelYear(lv) {
     var n = num(lv);
     if (n == null) return "";
@@ -1518,7 +1633,7 @@
       '<div class="inc-col-grid"><div><h4>Il gioco</h4><a href="/?f=' + S.bacheca + '">Bacheca</a><a href="/?f=' + S.manuale + '">Il Manuale</a><a href="/?f=' + S.schedario + '">Schedario</a><a href="/?f=' + S.cercasi + '">Cercasi</a></div>' +
       '<div><h4>Il Compendio</h4>' + COMPS.map(function (c) { return '<a href="' + compHref(c[0]) + '">' + c[1] + "</a>"; }).join("") + "</div>" +
       '<div><h4>I luoghi</h4>' + Object.keys(TREE).map(function (a) { return '<a href="/?f=' + TREE[a][0][0] + '">' + esc(AREAS[a].n) + "</a>"; }).join("") + "</div>" +
-      '<div><h4>Crediti</h4><p>Sistema: <i>Wands &amp; Wizards</i> (W.A.N.D.S.), adattamento 5e di Murphen44, tradotto e riassunto per il forum. Harry Potter è © J.K. Rowling e Warner Bros.: gioco amatoriale senza scopo di lucro. Foto dei luoghi: Unsplash.</p></div></div>' +
+      '<div><h4>Crediti</h4><p>Sistema: Incantatio, un gioco <i>Forged in the Dark</i> riscritto per il 1986 (Forged in the Dark è di John Harper, One Seven Design, licenza CC BY 3.0). Harry Potter è © J.K. Rowling e Warner Bros.: gioco amatoriale senza scopo di lucro. Foto dei luoghi: Unsplash.</p></div></div>' +
       '<p class="inc-col-end"><span>' + esc(xDay(t)) + "</span>" + themeBtn() + "</p>");
     var foot = q("body > .footer") || q(".footer");
     if (foot) foot.parentNode.insertBefore(f, foot);
@@ -2006,17 +2121,28 @@
       (truths.length ? '<div class="inc-ds2-truths">' + truths.map(function (x) { return "<div>" + ico(x[3], 22) + "<small>" + x[0] + "</small><b>" + esc(x[1]) + "</b><em>" + x[2] + "</em></div>"; }).join("") + "</div>" : ""));
     if (c.bacchetta) part("bacchetta", "La bacchetta", "Ollivander · fabbricanti di bacchette pregiate dal 382 a.C.",
       '<div class="inc-ds2-wand">' + wandParts(c.bacchetta).map(function (x) { return "<div><small>" + x[0] + "</small><b>" + esc(x[1]) + "</b></div>"; }).join("") + "</div>");
-    var lv = I.d.num(c.livello), pr = I.d.profOf(c.livello);
-    if (lv != null || c.forza) {
-      var abil = AB.map(function (a) {
-        var v = I.d.num(c[a[0]]), mo = I.d.modOf(c[a[0]]);
-        return '<div class="inc-ab"><span>' + a[1] + "</span><b>" + (v == null ? "—" : v) + "</b><em>" + I.d.sgn(mo) + "</em><small>" + a[2] + "</small></div>";
+    /* Forged in the Dark: la disciplina, le dodici azioni, stress e traumi */
+    var SYS = window.PZ_SYS, dk = SYS && SYS.discOf ? SYS.discOf(c) : null;
+    var allActs = SYS ? [].concat.apply([], SYS.ATTR.map(function (a) { return a.act; })) : [];
+    var hasAct = allActs.some(function (a) { return c[a[0]] != null && String(c[a[0]]).trim() !== ""; });
+    if (SYS && (dk || hasAct || c.disciplina || c.archetipo)) {
+      var dots = function (n, max) { n = Math.max(0, Math.min(max, parseInt(n, 10) || 0)); var o = ""; for (var k = 0; k < max; k++) o += "<i" + (k < n ? ' class="on"' : "") + "></i>"; return '<span class="inc-fd-dots">' + o + "</span>"; };
+      var attrs = SYS.ATTR.map(function (a) {
+        var tot = 0;
+        var rows = a.act.map(function (x) { var v = parseInt(c[x[0]], 10) || 0; if (v > 0) tot++; return '<div class="inc-fd-act" title="' + esc(x[2]) + '"><span>' + x[1] + "</span>" + dots(v, 4) + "</div>"; }).join("");
+        return '<div class="inc-fd-at"><header><b>' + a.n + "</b>" + dots(tot, 4) + "<small>" + esc(a.s) + "</small></header>" + rows + "</div>";
       }).join("");
-      part("wands", "Caratteristiche", "W.A.N.D.S. · il registro delle capacità",
-        '<div class="inc-wands"><div class="inc-wands-top">' + [["Livello", lv == null ? "—" : lv, I.d.levelYear(c.livello)], ["Punti ferita", c.pf || "—", ""], ["Classe armatura", c.ca || "—", ""], ["Competenza", I.d.sgn(pr), ""], ["Corruzione", I.d.num(c.corruzione) || 0, I.d.corrTier(c.corruzione)]].map(function (x) { return "<div><b>" + esc(x[1]) + "</b><span>" + x[0] + "</span>" + (x[2] ? "<small>" + esc(x[2]) + "</small>" : "") + "</div>"; }).join("") + "</div>" +
-        '<div class="inc-abs">' + abil + "</div>" +
-        '<dl class="inc-wands-dl">' + [["Stile di lancio", c.stile], ["Scuola di magia", c.scuolam], ["Background", c.background]].filter(function (x) { return x[1]; }).map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl>" +
-        (c.competenze ? '<div class="inc-tags"><b>Competenze</b>' + chips(c.competenze) + "</div>" : "") + (c.talenti ? '<div class="inc-tags"><b>Talenti</b>' + chips(c.talenti) + "</div>" : "") + (c.doni ? '<div class="inc-tags"><b>Doni</b>' + chips(c.doni) + "</div>" : "") + "</div>");
+      var st = parseInt(c.stress, 10) || 0, trk = "";
+      for (var k = 0; k < 9; k++) trk += "<i" + (k < st ? ' class="on"' : "") + "></i>";
+      part("disciplina", "La disciplina", "Forged in the Dark · come lavora la sua magia",
+        '<div class="inc-fd">' +
+        (dk ? '<div class="inc-fd-disc" style="--dc:' + dk.c + '"><small>Disciplina</small><b>' + esc(dk.n) + "</b><em>«" + esc(dk.motto) + "»</em><p>" + esc(dk.d) + "</p></div>" : (c.disciplina ? '<div class="inc-fd-disc"><small>Disciplina</small><b>' + esc(c.disciplina) + "</b></div>" : "")) +
+        '<dl class="inc-fd-top">' + [["Archetipo", c.archetipo], ["Bilancia", c.bilancia], ["Ferite", c.ferite || "nessuna"], ["Traumi", c.traumi && !/^nessun/i.test(c.traumi) ? c.traumi : "nessuno"]].filter(function (x) { return x[1]; }).map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") +
+        '<div class="wide"><dt>Stress</dt><dd><span class="inc-fd-stress">' + trk + "</span> " + st + " su 9</dd></div></dl>" +
+        '<div class="inc-fd-acts">' + attrs + "</div>" +
+        (dk && dk.dote ? '<div class="inc-fd-dote"><b>' + esc(dk.dote[0]) + "</b><span>" + esc(dk.dote[1]) + "</span></div>" : "") +
+        (c.doti ? '<div class="inc-tags"><b>Doti</b>' + chips(c.doti) + "</div>" : "") + (c.abilita ? '<div class="inc-tags"><b>Abilità</b>' + chips(c.abilita) + "</div>" : "") +
+        "</div>");
     }
     var KICK = { aspetto: "Come lo si riconosce", carattere: "Come si comporta", storia: "Da dove viene", legami: "Chi conta per lui o per lei", poteri: "Ciò che sa fare", curiosita: "Dettagli sparsi" };
     c.order.forEach(function (o) {
@@ -2161,17 +2287,51 @@
   I.topic = topic; I.sendPage = sendPage;
 
   /* ---------- il compendio: incantesimi, pozioni, piante, creature, razze, mercato ---------- */
-  var LV = function (n) { return n === 0 ? "Trucchetto" : n + "° livello"; };
+  /* Forged in the Dark: i vecchi livelli diventano tre gradi, ogni incantesimo ha la sua azione tipica */
+  var GR = function (n) { return n <= 2 ? "I" : n <= 5 ? "II" : "III"; };
+  var LV = function (n) { return "Grado " + GR(n); };
+  function actOf(x) {
+    var t = (x.n + " " + x.it + " " + x.ds).toLowerCase();
+    if (/diviniz/.test(String(x.sc).toLowerCase())) return "Percepire";
+    if (/rivel|scopr|individu|percep|sent[ei]|trova|legge nel|mostra/.test(t)) return "Percepire";
+    if (/apr[ei]|sblocc|forz|scav|frantum|romp|esplo|abbatt|spezz|sigill/.test(t)) return "Scardinare";
+    if (/scudo|protegg|barrier|disarm|schiant|stord|colp|dann|ferisc|attacc|lega |legat|pietrific|paralizz|blocc/.test(t)) return "Duellare";
+    if (/vola|lievit|sposta|afferr|appell|attira|lancia/.test(t)) return "Destreggiarsi";
+    if (/ingann|confond|nascond|silenz|invisib|disillus|camuff/.test(t)) return "Sgattaiolare";
+    if (/obbed|comand|imperi|sottomett|spavent/.test(t)) return "Imporsi";
+    if (/guar|cur|rimargin|sana/.test(t)) return "Preparare";
+    if (/trasfig/.test(String(x.sc).toLowerCase())) return "Preparare";
+    return "Duellare";
+  }
+  function zone(r) {
+    var s = String(r || ""), m = s.match(/(\d+)\s*m/);
+    if (/contatto/i.test(s)) return "a contatto";
+    if (/personale|se stess/i.test(s)) return "su di sé";
+    if (m) return +m[1] <= 9 ? "vicino" : +m[1] <= 36 ? "nella stessa stanza" : "lontano";
+    return s || "—";
+  }
+  function fitd(ds) {
+    return String(ds || "")
+      .replace(/\s*\d+d\d+(\s*\+\s*\d+)?\s+danni\s+(\w+)/gi, " un danno $2")
+      .replace(/,?\s*di più col crescere del livello/gi, ", più forte se lo spingi")
+      .replace(/un livello di sfinimento/gi, "un trauma passeggero")
+      .replace(/di (primo|secondo|terzo|quarto|quinto|sesto|settimo|ottavo|nono) livello o inferiore/gi, function (m, w) { var n = ["primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo", "nono"].indexOf(w) + 1; return "di grado " + GR(n) + " o inferiore"; })
+      .replace(/fino al (primo|secondo|terzo|quarto|quinto|sesto|settimo|ottavo|nono) livello/gi, function (m, w) { var n = ["primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo", "nono"].indexOf(w) + 1; return "fino al grado " + GR(n); })
+      .replace(/resistere con la (Forza|Destrezza|Costituzione|Intelligenza|Saggezza|Carisma)/gi, "resistere spendendo stress")
+      .replace(/\btiri? salvezza( su \w+)?/gi, "resistenza")
+      .replace(/\bvantaggio\b/gi, "un dado in più").replace(/\bsvantaggio\b/gi, "un dado in meno")
+      .replace(/\bround\b/gi, "istante").replace(/\bCA\b/g, "difesa");
+  }
   var COMPDEF = {
     incantesimi: {
       kicker: "Libro degli incantesimi, edizione 1986", title: "Incantesimi", ico: "wand",
-      filters: [["sc", "Scuola"], ["lv", "Livello"]],
-      key: function (x) { return { sc: x.sc, lv: x.lv === 0 ? "Trucchetti" : x.lv + "°" }; },
+      filters: [["sc", "Scuola"], ["lv", "Grado"], ["ac", "Azione"]],
+      key: function (x) { return { sc: x.sc, lv: "Grado " + GR(x.lv), ac: actOf(x) }; },
       sort: function (a, b) { return a.lv - b.lv || a.n.localeCompare(b.n); },
       card: function (x) {
         return '<article class="inc-cp-i"><header><h3><i>' + esc(x.n) + "</i></h3><span class=\"inc-cp-it\">" + esc(x.it || "") + "</span>" + '<em class="inc-cp-lv">' + LV(x.lv) + "</em></header>" +
-          '<dl class="inc-cp-meta"><div><dt>Scuola</dt><dd>' + esc(x.sc) + "</dd></div><div><dt>Tempo</dt><dd>" + esc(x.ct) + "</dd></div><div><dt>Gittata</dt><dd>" + esc(x.r) + "</dd></div><div><dt>Durata</dt><dd>" + esc(x.du) + (x.c ? ' <i class="inc-chip">' + (x.c === "d" ? "dedizione" : "concentrazione") + "</i>" : "") + "</dd></div></dl>" +
-          "<p>" + esc(x.ds) + "</p>" + (x.tg ? '<p class="inc-cp-tags">' + x.tg.split(",").map(function (t) { return '<i class="inc-chip">' + esc(t.trim()) + "</i>"; }).join("") + "</p>" : "") + "</article>";
+          '<dl class="inc-cp-meta"><div><dt>Scuola</dt><dd>' + esc(x.sc) + "</dd></div><div><dt>Azione</dt><dd>" + actOf(x) + "</dd></div><div><dt>Portata</dt><dd>" + esc(zone(x.r)) + "</dd></div><div><dt>Durata</dt><dd>" + esc(String(x.du).replace(/\bround\b/gi, "istante")) + (x.c ? ' <i class="inc-chip">va mantenuto</i>' : "") + "</dd></div></dl>" +
+          "<p>" + esc(fitd(x.ds)) + "</p>" + (x.tg ? '<p class="inc-cp-tags">' + x.tg.split(",").map(function (t) { return '<i class="inc-chip">' + esc(t.trim()) + "</i>"; }).join("") + "</p>" : "") + "</article>";
       }
     },
     pozioni: {
@@ -2181,7 +2341,7 @@
       sort: function (a, b) { return RAR.indexOf(a.ra) - RAR.indexOf(b.ra) || a.n.localeCompare(b.n); },
       card: function (x) {
         return '<article class="inc-cp-i"><header><h3>' + esc(x.n) + '</h3><span class="inc-cp-it">' + esc(x.en || "") + '</span><em class="inc-cp-lv">' + esc(x.ra) + "</em></header>" +
-          '<dl class="inc-cp-meta"><div><dt>Tipo</dt><dd>' + esc(x.ty) + "</dd></div><div><dt>Difficoltà</dt><dd>" + (x.lv ? x.lv + "° livello" : "a discrezione dello staff") + "</dd></div>" + (x.du ? "<div><dt>Effetto</dt><dd>" + esc(x.du) + "</dd></div>" : "") + "</dl>" +
+          '<dl class="inc-cp-meta"><div><dt>Tipo</dt><dd>' + esc(x.ty) + "</dd></div><div><dt>Difficoltà</dt><dd>" + (x.lv ? "Grado " + GR(x.lv) + " · Preparare" : "Preparare, a discrezione dello staff") + "</dd></div>" + (x.du ? "<div><dt>Effetto</dt><dd>" + esc(x.du) + "</dd></div>" : "") + "</dl>" +
           "<p>" + esc(x.ds) + "</p>" + (x.ing ? '<p class="inc-cp-ing"><b>Ingredienti noti</b> ' + esc(x.ing) + "</p>" : "") + "</article>";
       }
     },

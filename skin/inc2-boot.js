@@ -6,6 +6,34 @@
   var t = null;
   try { t = JSON.parse(localStorage.getItem("inc:theme") || "null"); } catch (e) {}
   H.classList.add(t === "nox" ? "inc-nox" : "inc-lumos");
+  /* niente lampo senza stili: la pagina resta velata finche' la skin non e' pronta, poi si apre in dissolvenza */
+  H.classList.add("i2-veil");
+  var vs = document.createElement("style");
+  vs.id = "i2-veil";
+  vs.textContent = "html.i2-veil:not(.inc-locked) body{opacity:0!important}html.inc-skin body{transition:opacity .32s ease}html.i2-leave body{opacity:0!important;transition:opacity .16s ease!important}";
+  (document.head || H).appendChild(vs);
+  var lifted = false;
+  window.INC_LIFT = function () {
+    if (lifted) return; lifted = true;
+    var go = function () { requestAnimationFrame(function () { H.classList.remove("i2-veil"); }); };
+    if (document.fonts && document.fonts.ready) { var t0 = setTimeout(go, 700); document.fonts.ready.then(function () { clearTimeout(t0); go(); }); } else go();
+  };
+  setTimeout(function () { H.classList.remove("i2-veil"); }, 3500);
+  /* uscendo: una dissolvenza breve, solo per i link normali del sito */
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.target && a.target !== "_self" || a.hasAttribute("download") || a.getAttribute("rel") === "external") return;
+    var href = a.getAttribute("href") || "";
+    if (!href || href.charAt(0) === "#" || /^(javascript|mailto|tel):/i.test(href)) return;
+    var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search && u.hash)) return;
+    if (a.closest(".menuwrap li > ul, [onclick], [data-x], [data-i2pg], [data-i2accio], [data-i2close], .i2-pop, .inc-layer, .modal, .popup") || a.hasAttribute("onclick")) return;
+    e.preventDefault();
+    H.classList.add("i2-leave");
+    setTimeout(function () { location.assign(u.href); }, 150);
+  });
+  addEventListener("pageshow", function (e) { if (e.persisted) H.classList.remove("i2-leave", "i2-veil"); });
   var b = document.body;
   if (!b || !/(^|\s)guest(\s|$)/.test(b.className)) return;
   if (/[?&]act=(Login|Reg|Lost_?Pass|Activate|Privacy)/i.test(location.search)) return;
