@@ -1,0 +1,145 @@
+/* INCANTATIO 2.0 «I Doni» - Colori e stili (CSS di ForumFree).
+   Qui c'e' tutto quello che deve funzionare anche senza GitHub: la barra in alto (il menu di ForumFree),
+   i riquadri in fondo a ogni pagina (registro, partner, crediti), il piede, "Ti potrebbero interessare"
+   e la pagina di errore. Il resto arriva da skin/inc2.css (remonplague/Incantatio-2.0).
+   Niente classi con l'iniziale maiuscola e niente indirizzi data: ForumFree li riscrive. */
+
+:root { --n-bg: #f3ead4; --n-ink: #1a1612; --n-ink2: #4b4035; --n-ink3: #86745f; --n-hair: rgba(26, 22, 18, .14); --n-hair2: rgba(26, 22, 18, .3); --n-plate: #13110f; --n-pfg: #f1e7cf; --n-pfg2: #b5a383; --n-gold: #c2a467; --n-wax: #8e201c; --n-soft: rgba(110, 88, 55, .07); --n-display: 'Kalnia', 'Bodoni Moda', Georgia, serif; --n-sc: 'IM Fell English SC', Georgia, serif; --n-it: 'IM Fell English', Georgia, serif; --n-body: 'EB Garamond', Garamond, Georgia, serif; --n-paper: url(https://cdn.jsdelivr.net/gh/remonplague/Incantatio-2.0@main/skin/paper.jpg); --n-paperd: url(https://cdn.jsdelivr.net/gh/remonplague/Incantatio-2.0@main/skin/paperd.jpg); }
+html.inc-nox { --n-bg: #13110f; --n-ink: #eee3c8; --n-ink2: #c7b692; --n-ink3: #8d7d64; --n-hair: rgba(238, 227, 200, .12); --n-hair2: rgba(238, 227, 200, .26); --n-plate: #f3ead4; --n-pfg: #13110f; --n-pfg2: #6d5b4d; --n-soft: rgba(238, 227, 200, .045); }
+
+/* ---------- la pagina: una colonna con il contenuto, poi registro, partner, crediti, piede, "ti potrebbero interessare" ---------- */
+html { scrollbar-gutter: stable; background: var(--n-bg); }
+body { margin: 0 !important; padding: 62px 0 0 !important; box-sizing: border-box; display: flex !important; flex-direction: column; min-height: 100vh; background-color: var(--n-bg) !important; background-image: var(--n-paper) !important; background-size: 384px !important; background-repeat: repeat !important; background-blend-mode: multiply; color: var(--n-ink2); font: 400 18px/1.6 var(--n-body); }
+html.inc-nox body { background-image: var(--n-paperd) !important; background-blend-mode: normal; }
+body a { color: var(--n-ink); }
+::selection { background: var(--n-gold); color: #13110f; }
+body > * { order: 2; margin-left: 0 !important; margin-right: 0 !important; }
+body > .container { order: 1; }
+body > #i2err { order: 0; }
+body > #i2st, body > #i2pt, body > #i2cr { order: 1; }
+body > .footer > .footer_links { order: 1; }
+
+/* ---------- la barra in alto: il menu di ForumFree diventa la barra di Incantatio ---------- */
+body > div.menuwrap { display: none !important; }
+body > div:has(> .menuwrap) { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 900 !important; height: 62px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: #0c0b0a !important; box-shadow: 0 1px 0 rgba(241, 231, 207, .1), 0 10px 30px -18px #000 !important; transition: background-color .3s, box-shadow .3s; }
+html.i2-ontop body > div:has(> .menuwrap) { background: transparent !important; box-shadow: none !important; }
+body > div > .menuwrap { display: flex !important; align-items: center; gap: 4px; width: min(1240px, calc(100% - 48px)) !important; height: 62px !important; margin: 0 auto !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: #f1e7cf; font: 400 12px/1 var(--n-sc); text-align: left; }
+.menuwrap > ul { display: contents !important; }
+.menuwrap > ul > li { position: relative; display: flex !important; align-items: center; float: none !important; width: auto !important; height: 62px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; list-style: none; order: 8; }
+.menuwrap > ul.left > li:nth-child(2) { order: 4; }
+.menuwrap > ul.left > li:nth-child(3) { order: 5; }
+.menuwrap > ul.left > li:nth-child(4) { order: 6; }
+.menuwrap > ul.left > li:nth-child(5) { order: 7; }
+.menuwrap > ul.left > li:first-child { order: 30; margin-left: 6px !important; }
+.menuwrap > ul > li > a { position: relative; display: grid !important; place-items: center; min-width: 38px; height: 38px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 999px; background: none !important; color: #e6dbc1 !important; text-decoration: none !important; line-height: 1 !important; transition: background-color .2s; }
+.menuwrap > ul > li > a:hover, .menuwrap > ul > li.i2-open > a { background: rgba(241, 231, 207, .1) !important; }
+.menuwrap > ul > li.i2ic > a { width: 38px; font-size: 0 !important; color: #e6dbc1 !important; }
+.menuwrap > ul > li.i2ic > a > *:not(.i2mi):not(.i2b) { display: none !important; }
+.menuwrap > ul > li > a > img { display: none !important; }
+.menuwrap .i2mi { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.menuwrap .i2b { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9px; background: var(--n-wax); color: #fff; font: 600 10px/16px var(--n-body); font-style: normal; text-align: center; box-sizing: border-box; }
+.menuwrap > ul.left > li:first-child > a { display: flex !important; gap: 8px; width: auto; padding: 3px 12px 3px 3px !important; background: rgba(241, 231, 207, .08) !important; font-size: 0 !important; }
+.menuwrap > ul.left > li:first-child > a .avatar, .menuwrap > ul.left > li:first-child > a .avatar img { display: block !important; width: 32px !important; height: 32px !important; margin: 0 !important; border-radius: 50% !important; object-fit: cover; box-shadow: 0 0 0 2px var(--n-gold); }
+.menuwrap > ul.left > li:first-child > a .nick { display: block !important; color: #f1e7cf !important; font: italic 400 15px/1 var(--n-it) !important; }
+/* i sottomenu si aprono al clic, come finestre di carta */
+.menuwrap > ul > li > ul, .menuwrap > ul > li:hover > ul { display: none !important; }
+.menuwrap > ul > li.i2-open > ul { position: absolute !important; top: 56px !important; right: 0 !important; left: auto !important; z-index: 950; display: grid !important; grid-template-columns: 1fr; gap: 0; width: 250px !important; max-height: calc(100vh - 90px); overflow-y: auto; margin: 0 !important; padding: 8px !important; border: 0 !important; border-radius: 4px; background: #f1e7cf !important; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, .7) !important; animation: i2pop .18s ease both; }
+.menuwrap > ul > li.i2-open.i2wide > ul { grid-template-columns: 1fr 1fr; width: 480px !important; }
+@keyframes i2pop { from { opacity: 0; transform: translateY(-6px); } }
+.menuwrap > ul > li.i2-open > ul > li { display: block !important; float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+.menuwrap > ul > li.i2-open > ul a, .menuwrap > ul > li.i2-open > ul span:not(.i2b) { display: block !important; padding: 8px 10px !important; border: 0 !important; border-radius: 3px; background: none !important; color: #15120f !important; font: 400 16px/1.25 var(--n-body) !important; text-align: left !important; letter-spacing: 0 !important; text-transform: none !important; white-space: normal !important; }
+.menuwrap > ul > li.i2-open > ul a:hover { background: rgba(21, 18, 15, .07) !important; }
+.menuwrap > ul > li.i2-open > ul hr, .menuwrap > ul > li.i2-open > ul .separator { height: 1px; margin: 4px 0 !important; border: 0 !important; background: rgba(21, 18, 15, .15) !important; }
+.menuwrap > ul > li.i2-open > ul form { margin: 0 !important; }
+.menuwrap > ul > li.i2-open > ul input[type=submit], .menuwrap > ul > li.i2-open > ul button { display: block; width: 100%; padding: 8px 10px !important; border: 0 !important; background: none !important; color: #15120f !important; font: 400 16px/1.25 var(--n-body) !important; text-align: left; cursor: pointer; }
+/* il marchio, la navigazione, Accio e Lumos (li scrive il riquadro "in fondo") */
+.i2brand { order: 0; display: flex; align-items: center; gap: 10px; margin-right: 10px; color: #f1e7cf !important; text-decoration: none !important; }
+.i2brand svg { width: 30px; height: 30px; }
+.i2brand b { font: 700 18px/1 var(--n-display); letter-spacing: .12em; text-transform: uppercase; color: #f1e7cf; }
+.i2nav { order: 1; display: flex; gap: 2px; }
+.i2nav a { padding: 9px 12px; border-radius: 999px; color: #cdbd9a !important; font: 400 12px/1 var(--n-sc); letter-spacing: .2em; text-transform: uppercase; text-decoration: none !important; transition: background-color .2s, color .2s; }
+.i2nav a:hover, .i2nav a.on { background: rgba(241, 231, 207, .1); color: #f1e7cf !important; }
+.i2acc { order: 3; margin-left: auto; }
+.i2acc, .i2lum { display: grid; place-items: center; height: 38px; min-width: 38px; padding: 0; border: 0; border-radius: 999px; background: none; color: #e6dbc1; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.i2acc:hover { background: rgba(241, 231, 207, .1); }
+.i2acc svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.i2lum { order: 20; display: flex; gap: 8px; height: 34px; margin-left: 4px; padding: 0 12px 0 10px; border: 1px solid rgba(241, 231, 207, .22); color: #f1e7cf; font: 400 11px/1 var(--n-sc); letter-spacing: .22em; text-transform: uppercase; }
+.i2lum:hover { border-color: #f1e7cf; }
+.i2lum i { width: 8px; height: 8px; border-radius: 50%; background: #ffe7a6; box-shadow: 0 0 8px 2px rgba(255, 214, 120, .7); }
+html.inc-nox .i2lum i { background: #3c352c; box-shadow: none; }
+
+/* ---------- il registro del castello, i partner e i crediti: in fondo a ogni pagina ---------- */
+.i2w { width: min(1240px, calc(100% - 48px)); margin: 0 auto; }
+.i2h { display: flex; align-items: baseline; gap: 16px; margin: 0 0 16px; }
+.i2h h2 { margin: 0; color: var(--n-ink); font: 700 24px/1 var(--n-display); letter-spacing: .02em; text-transform: uppercase; }
+.i2h span { color: var(--n-ink3); font: 400 12px/1.3 var(--n-sc); letter-spacing: .26em; text-transform: uppercase; }
+.i2h::after { content: ""; flex: 1; align-self: center; height: 1px; background: var(--n-hair2); }
+.i2st { padding: 46px 0 14px; }
+.i2stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--n-hair2); background: var(--n-soft); }
+.i2stats div { padding: 16px 0; border-left: 1px solid var(--n-hair); text-align: center; }
+.i2stats div:first-child { border-left: 0; }
+.i2stats b { display: block; color: var(--n-ink); font: 700 28px/1 var(--n-display); }
+.i2stats small { display: block; margin-top: 6px; color: var(--n-ink3); font: 400 10.5px/1.3 var(--n-sc); letter-spacing: .14em; text-transform: uppercase; }
+.i2stl { margin: 12px 0 0; color: var(--n-ink2); font-size: 16px; text-align: center; }
+.i2stl b { color: var(--n-ink); font-style: italic; font-weight: 400; }
+.i2stl:empty { display: none; }
+.i2pt { padding: 34px 0 46px; }
+.i2ptg { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+.i2ptg a { display: grid; place-items: center; aspect-ratio: 88 / 31; overflow: hidden; background: var(--n-plate); color: var(--n-pfg2) !important; font: 400 9.5px/1.2 var(--n-sc); letter-spacing: .14em; text-align: center; text-decoration: none !important; text-transform: uppercase; transition: transform .2s, color .2s; }
+html.inc-nox .i2ptg a { background-image: var(--n-paper); background-size: 384px; background-blend-mode: multiply; }
+.i2ptg a:hover { transform: translateY(-2px); color: var(--n-pfg) !important; }
+.i2ptg a img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.i2cr { padding: 70px 24px 54px; background: #0b0a09; color: #e9dec3; text-align: center; }
+.i2cr svg { display: block; width: 54px; height: 54px; margin: 0 auto 16px; fill: none; stroke: #e9dec3; stroke-width: 2; }
+.i2cr h2 { margin: 0; color: #f1e7cf; font: 700 clamp(46px, 7vw, 96px)/.9 var(--n-display); letter-spacing: -.01em; text-transform: uppercase; }
+.i2cr p { max-width: 640px; margin: 18px auto 0; color: #a99878; font: italic 400 17px/1.5 var(--n-it); }
+.i2crc { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 46px; margin-top: 28px; }
+.i2crc div { color: #cfc2a3; font: 400 15px/1.5 var(--n-body); }
+.i2crc b { display: block; margin-bottom: 4px; color: #8d7d64; font: 400 10.5px/1 var(--n-sc); letter-spacing: .24em; text-transform: uppercase; }
+
+/* ---------- il piede di ForumFree e "Ti potrebbero interessare" ---------- */
+body > .footer { padding: 24px max(24px, calc((100% - 1240px) / 2)) 30px !important; box-sizing: border-box; background: #0b0a09 !important; border: 0 !important; color: #8d7d64 !important; text-align: center !important; }
+.footer_links { margin-top: 20px !important; padding-top: 16px !important; border-top: 1px solid rgba(241, 231, 207, .1) !important; color: #6d5b4d !important; font: 400 11px/2 var(--n-sc) !important; letter-spacing: .2em !important; text-transform: uppercase !important; }
+.footer_links a { color: #a99878 !important; text-decoration: none !important; transition: color .2s; }
+.footer_links a:hover { color: #f1e7cf !important; }
+body > .footer > div:not(.footer_links) > div > div { background: #13110f !important; border: 0 !important; border-radius: 0 !important; box-shadow: inset 0 0 0 1px rgba(241, 231, 207, .12) !important; }
+body > .footer > div:not(.footer_links) > div > div > div:first-child, body > .footer > div:not(.footer_links) > div > div > div:first-child * { background: none !important; color: #c2a467 !important; font-family: var(--n-sc) !important; letter-spacing: .26em !important; text-transform: uppercase !important; }
+body > .footer > div:not(.footer_links) > div > div > div:nth-child(2) > div { border: 0 !important; border-radius: 0 !important; background: #0b0a09 !important; box-shadow: inset 0 0 0 1px rgba(241, 231, 207, .1) !important; transition: box-shadow .3s ease; }
+body > .footer > div:not(.footer_links) > div > div > div:nth-child(2) > div:hover { box-shadow: inset 0 0 0 1px #c2a467 !important; }
+body > .footer > div:not(.footer_links) img { filter: sepia(.35) contrast(1.05); transition: filter .4s ease; }
+body > .footer > div:not(.footer_links) > div > div > div:nth-child(2) > div:hover img { filter: none; }
+body > .footer > div:not(.footer_links) a { color: #e9dec3 !important; text-decoration: none !important; }
+body > .footer > div:not(.footer_links) > div > div > div:nth-child(2) > div > div:last-child, body > .footer > div:not(.footer_links) > div > div > div:nth-child(2) > div > div:last-child * { color: #a99878 !important; font-family: var(--n-body) !important; }
+body > .footer > div:not(.footer_links) > div > div > div:nth-child(2) > div > div:last-child > div:first-child, body > .footer > div:not(.footer_links) > div > div > div:nth-child(2) > div > div:last-child > div:first-child * { color: #f1e7cf !important; font-family: var(--n-it) !important; font-style: italic !important; }
+
+/* ---------- la pagina di errore: un gufo che si e' perso ---------- */
+.i2err { position: relative; overflow: hidden; margin: -62px 0 0; padding: 150px 24px 90px; background: radial-gradient(70% 90% at 70% 20%, #1d1a16, #0b0a09 70%); color: #f1e7cf; text-align: center; }
+.i2err[hidden] { display: none !important; }
+.i2err .moon { position: absolute; right: 16%; top: 90px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 42% 40%, #fbf3dc, #e8dab6 60%, #c9b78f); box-shadow: 0 0 80px 20px rgba(241, 230, 201, .14); }
+.i2err .owl { position: absolute; left: -100px; top: 150px; width: 74px; height: 50px; animation: i2owl 14s linear infinite; }
+@keyframes i2owl { to { transform: translate(calc(100vw + 220px), -60px); } }
+.i2err .k { color: #b7a585; font: 400 12px/1.3 var(--n-sc); letter-spacing: .3em; text-transform: uppercase; }
+.i2err h1 { position: relative; margin: 14px 0 0; color: #f1e7cf; font: 700 clamp(44px, 6vw, 88px)/.92 var(--n-display); text-transform: uppercase; }
+.i2err p { position: relative; max-width: 620px; margin: 18px auto 0; color: #ddd0b2; font: italic 400 20px/1.45 var(--n-it); }
+.i2err .ff { margin-top: 10px; color: #8d7d64; font: 400 14px/1.4 var(--n-body); font-style: normal; }
+.i2err nav { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
+.i2err nav a { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border: 1px solid rgba(241, 231, 207, .4); border-radius: 999px; color: #f1e7cf !important; font: 400 12px/1 var(--n-sc); letter-spacing: .24em; text-decoration: none !important; text-transform: uppercase; }
+.i2err nav a:first-child { border-color: #f1e7cf; background: #f1e7cf; color: #13110f !important; }
+body.error .container { width: min(1240px, calc(100% - 48px)) !important; margin: 0 auto !important; }
+body.error .container > .msg, body.error .container > div > .msg { display: none !important; }
+
+/* ---------- script di terzi che non devono vedersi qui ---------- */
+#profile-tracker, .profile-tracker { display: none !important; }
+
+@media (max-width: 880px) {
+  .i2nav, .menuwrap > ul.left > li:first-child > a .nick, .i2lum span { display: none !important; }
+  body > div > .menuwrap { width: calc(100% - 20px) !important; gap: 0; }
+  .i2brand b { font-size: 15px; letter-spacing: .08em; }
+  .i2brand svg { width: 26px; height: 26px; }
+  .menuwrap > ul > li > a, .i2acc { min-width: 34px; height: 34px !important; }
+  .menuwrap > ul > li.i2ic > a { width: 34px; }
+  .menuwrap > ul.right > li { display: none !important; }
+  .menuwrap > ul > li.i2-open > ul, .menuwrap > ul > li.i2-open.i2wide > ul { position: fixed !important; top: 62px !important; left: 10px !important; right: 10px !important; width: auto !important; grid-template-columns: 1fr; }
+  .i2ptg { grid-template-columns: repeat(4, 1fr); }
+  .i2stats { grid-template-columns: repeat(2, 1fr); }
+}

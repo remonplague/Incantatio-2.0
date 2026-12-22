@@ -1,0 +1,78 @@
+<!-- INCANTATIO 2.0 «I Doni»: riquadro in fondo. Qui stanno la barra in alto (marchio, sezioni, Accio, Lumos e le icone del menu),
+     il registro del castello, i partner, i crediti e la pagina di errore. Sono scritti direttamente su ForumFree
+     (la grafica e' in Colori e stili), cosi' si vedono anche dove i file di GitHub non arrivano.
+     Partner: sostituire una casella "Il tuo banner qui" con  <a href="https://altroforum.forumfree.it/" target="_blank" title="Nome"><img src="https://indirizzo/banner.gif" alt="Nome"></a> -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalnia:wght@300;500;700&amp;family=IM+Fell+English:ital@0;1&amp;family=IM+Fell+English+SC&amp;family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+<section id="i2err" class="i2err" hidden>
+<div class="moon"></div>
+<div class="owl" aria-hidden="true"><svg viewBox="0 0 74 50" width="74" height="50"><path d="M37 18c-4 0-7 3-7 7 0 6 3 11 7 13 4-2 7-7 7-13 0-4-3-7-7-7z" fill="#0d0c0b"/><path d="M31 22C22 14 10 13 1 18c9 1 18 5 29 12zM43 22c9-8 21-9 30-4-9 1-18 5-29 12z" fill="#0d0c0b"/><rect x="34" y="37" width="7" height="5" fill="#efe3c4"/></svg></div>
+<span class="k">Ufficio Gufi Smarriti · Incantatio</span>
+<h1>Un gufo si è perso</h1>
+<p id="i2errwhy">La pagina che cercavi non è arrivata a destinazione. Succede anche ai gufi migliori.</p>
+<p class="ff" id="i2errff"></p>
+<nav><a href="/">Torna al castello</a><a href="javascript:history.back()">Torna indietro</a></nav>
+</section>
+<section id="i2st" class="i2st"><div class="i2w"><header class="i2h"><h2>Il registro del castello</h2><span>statistiche</span></header>
+<div class="i2stats"><div><b id="i2spg">·</b><small>personaggi</small></div><div><b id="i2spo">·</b><small>messaggi</small></div><div><b id="i2sto">·</b><small>discussioni</small></div><div><b id="i2sus">·</b><small>iscritti</small></div></div>
+<p class="i2stl" id="i2slast"></p></div></section>
+<section id="i2pt" class="i2pt"><div class="i2w"><header class="i2h"><h2>Alleanze</h2><span>gufi da altri castelli</span></header>
+<div class="i2ptg"><a href="/?f=65116942">Il tuo banner qui</a><a href="/?f=65116942">Il tuo banner qui</a><a href="/?f=65116942">Il tuo banner qui</a><a href="/?f=65116942">Il tuo banner qui</a><a href="/?f=65116942">Il tuo banner qui</a><a href="/?f=65116942">Il tuo banner qui</a><a href="/?f=65116942">Il tuo banner qui</a><a href="/?f=65116942">Il tuo banner qui</a></div></div></section>
+<section id="i2cr" class="i2cr">
+<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 92 86H8Z M50 8v78"/><circle cx="50" cy="59" r="25.8"/></svg>
+<h2>Incantatio</h2>
+<p>Skin «I Doni» · Incantatio 2.0. Grafica, codice e testi originali, fatti a mano per questo castello. Lumos per leggere, Nox per dormire.</p>
+<div class="i2crc"><div><b>Ideato da</b>lo staff di Incantatio</div><div><b>Personaggi</b>dei rispettivi giocatori</div><div><b>Mondo</b>di J.K. Rowling · gioco amatoriale senza scopo di lucro</div></div>
+</section>
+<script>
+(function(){var D=document,H=D.documentElement,B=D.body,NS="http://www.w3.org/2000/svg";
+function q1(s,r){return (r||D).querySelector(s)}function qa(s,r){return [].slice.call((r||D).querySelectorAll(s))}
+function ls(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+/* il tema: Lumos (chiaro) o Nox (scuro) */
+var t=ls("inc:theme");if(t!=="nox")t="lumos";H.classList.add("inc-skin");H.classList.toggle("inc-nox",t==="nox");H.classList.toggle("inc-lumos",t!=="nox");
+/* icone incise */
+var IC={msg:["M3 7h18v11H3z","M3 7l9 6 9-6"],bell:["M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z","M10 20.5a2 2 0 0 0 4 0"],scroll:["M6 4h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8","M6 4a2 2 0 0 0-2 2v2h4","M8 21a2 2 0 0 1-2-2V6","M10 9h6M10 13h6M10 17h4"],key:["M8 15a4 4 0 1 1 3.5-6","M11 12h10M18 12v3M21 12v2"],ball:["M12 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14z","M7 21h10","M9 9a3 3 0 0 1 3-2"],feed:["M5 5a14 14 0 0 1 14 14","M5 11a8 8 0 0 1 8 8","M6 18h.01"],book:["M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z","M20 5h-7","M20 5v13h-7"],help:["M12 21a9 9 0 1 1 0-18a9 9 0 0 1 0 18z","M9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-1 .8-1 1.4v.7","M12 17h.01"],castle:["M4 21V10l3-3 3 3v11","M14 21V7l3-4 3 4v14","M10 21v-6h4v6","M2 21h20"],find:["M10.5 4.5a6 6 0 1 1 0 12a6 6 0 0 1 0-12z","M15 15l5 5"],mark:[]};
+function svg(k,cls){var s=D.createElementNS(NS,"svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class",cls||"i2mi");s.setAttribute("aria-hidden","true");(IC[k]||[]).forEach(function(d){var p=D.createElementNS(NS,"path");p.setAttribute("d",d);s.appendChild(p)});return s}
+var mw=q1("body > div > .menuwrap");
+if(mw&&!q1(".i2brand",mw)){
+ var br=D.createElement("a");br.className="i2brand";br.href="/";br.setAttribute("aria-label","Incantatio, prima pagina");
+ var m=D.createElementNS(NS,"svg");m.setAttribute("viewBox","0 0 40 40");m.setAttribute("aria-hidden","true");
+ [["circle",{cx:20,cy:20,r:18.5,fill:"none",stroke:"currentColor","stroke-width":1}],["path",{d:"M11 30 27 13",fill:"none",stroke:"currentColor","stroke-width":1.6,"stroke-linecap":"round"}],["path",{d:"M29 7l.9 2.6 2.6.9-2.6.9L29 14l-.9-2.6-2.6-.9 2.6-.9z",fill:"currentColor"}]].forEach(function(x){var e=D.createElementNS(NS,x[0]);for(var a in x[1])e.setAttribute(a,x[1][a]);m.appendChild(e)});
+ br.appendChild(m);var bb=D.createElement("b");bb.textContent="Incantatio";br.appendChild(bb);
+ var nv=D.createElement("nav");nv.className="i2nav";nv.setAttribute("aria-label","Sezioni");
+ [["/","Il castello"],["/?f=65123332","Il Manuale"],["/?f=65123333","Lo Schedario"],["/?f=65123518","Si gioca"]].forEach(function(x){var a=D.createElement("a");a.href=x[0];a.textContent=x[1];nv.appendChild(a)});
+ var here=location.pathname+location.search;qa("a",nv).forEach(function(a){var h=a.getAttribute("href");if(h==="/"?(B.id==="board"):here.indexOf(h.slice(1))>-1)a.classList.add("on")});
+ var ac=D.createElement("button");ac.type="button";ac.className="i2acc";ac.title="Accio · cerca (Ctrl K)";ac.setAttribute("aria-label","Accio, cerca");ac.appendChild(svg("find","i2mi"));
+ ac.addEventListener("click",function(){var I=window.INC;if(I&&I.x&&I.x.find){I.x.find()}else{window.location.assign("/?act=Search")}});
+ var lu=D.createElement("button");lu.type="button";lu.className="i2lum";lu.title="Lumos / Nox";lu.appendChild(D.createElement("i"));var ls1=D.createElement("span");lu.appendChild(ls1);
+ function lab(){ls1.textContent=H.classList.contains("inc-nox")?"Lumos":"Nox"}lab();
+ lu.addEventListener("click",function(e){var I=window.INC,nx=!H.classList.contains("inc-nox");if(I&&I.l&&I.l.setTheme){I.l.setTheme(!nx,e)}else{H.classList.toggle("inc-nox",nx);H.classList.toggle("inc-lumos",!nx)}try{localStorage.setItem("inc:theme",JSON.stringify(nx?"nox":"lumos"))}catch(x){}setTimeout(lab,30)});
+ mw.insertBefore(nv,mw.firstChild);mw.insertBefore(br,mw.firstChild);mw.appendChild(ac);mw.appendChild(lu);
+ /* le voci di ForumFree diventano icone */
+ var L=qa(":scope > ul.left > li",mw),R=qa(":scope > ul.right > li",mw);
+ function iconize(li,k,lbl){if(!li)return;var a=q1(":scope > a",li);if(!a)return;var tx=(a.textContent||"").replace(/\s+/g," ").trim(),n=(tx.match(/\d+/)||[])[0];li.classList.add("i2ic");a.setAttribute("aria-label",lbl||tx);a.title=lbl||tx;a.insertBefore(svg(k),a.firstChild);if(n&&n!=="0"){var b=D.createElement("i");b.className="i2b";b.textContent=n;a.appendChild(b)}}
+ L.forEach(function(li,i){if(i===0)return;var a=q1(":scope > a",li),h=a?(a.getAttribute("href")||""):"",tx=a?a.textContent:"";
+  if(/act=Msg/i.test(h))iconize(li,"msg","Gufi (Messenger)");
+  else if(/notific/i.test(h+" "+(a&&a.id)))iconize(li,"bell","Notifiche");
+  else if(/discussion/i.test(tx))iconize(li,"scroll","Le tue discussioni");
+  else if(/amministr|admin/i.test(tx+h)){iconize(li,"key","Amministrazione");li.classList.add("i2wide")}
+  else iconize(li,"scroll")});
+ var RK=["ball","feed","book","help","castle"];R.forEach(function(li,i){iconize(li,RK[i]||"ball")});
+ /* i sottomenu si aprono al clic */
+ qa(":scope > ul > li",mw).forEach(function(li){var a=q1(":scope > a",li),sub=q1(":scope > ul",li);if(!a||!sub)return;
+  a.addEventListener("click",function(e){var h=a.getAttribute("href")||"";if(/notific/i.test(h+" "+a.id))return;e.preventDefault();var on=!li.classList.contains("i2-open");qa(".menuwrap li.i2-open").forEach(function(x){x.classList.remove("i2-open")});if(on)li.classList.add("i2-open")})});
+ D.addEventListener("click",function(e){if(!e.target.closest(".menuwrap"))qa(".menuwrap li.i2-open").forEach(function(x){x.classList.remove("i2-open")})});
+ D.addEventListener("keydown",function(e){if(e.key==="Escape")qa(".menuwrap li.i2-open").forEach(function(x){x.classList.remove("i2-open")})});
+}
+/* il registro: numeri salvati dalla prima pagina */
+var st=ls("inc2:stats"),ch=ls("inc:chars");
+if(st){if(st.posts)q1("#i2spo").textContent=st.posts;if(st.topics)q1("#i2sto").textContent=st.topics;if(st.users)q1("#i2sus").textContent=st.users;if(st.last)q1("#i2slast").textContent="L’ultimo arrivato al castello è "+st.last+". Benvenuto."}
+if(ch&&ch.list){q1("#i2spg").textContent=ch.list.filter(function(c){return c.status==="approvata"||c.status==="png"}).length}
+/* la pagina di errore */
+if(!B.classList.contains("error"))return;
+var E=q1("#i2err");E.hidden=false;
+var box=q1(".msg .alert, .msg"),raw=box?(box.querySelector("b")||box).textContent.replace(/\s+/g," ").trim():"",RR=[[/not in our Database|non .{0,12}nel database|cancellat|deleted/i,"Questa pagina non è nell’archivio del castello: forse è stata cancellata, forse non è mai esistita."],[/permission|permess|autorizz|not allowed/i,"Questa porta è chiusa per te: serve un permesso che lo staff non ti ha ancora dato."],[/logged|log in|accedere|registrat|login/i,"Per entrare qui devi prima presentarti alla porta con il tuo account."],[/out of date|broken|link|collegamento/i,"Il collegamento che ti ha portato qui è vecchio, o qualcuno l’ha spezzato."],[/search|ricerc/i,"Accio ha cercato ovunque, ma non ha trovato nulla con quelle parole."]],why=null;
+RR.some(function(x){if(x[0].test(raw)){why=x[1];return true}});
+if(why)q1("#i2errwhy").textContent=why;
+if(raw)q1("#i2errff").textContent="Il registro di ForumFree dice: "+raw;
+D.title="Un gufo si è perso · Incantatio"})();
+</script>
