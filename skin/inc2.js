@@ -464,7 +464,7 @@
   function txt(e) { return e ? String(e.textContent || "").replace(/\s+/g, " ").trim() : ""; }
   function sget(k) { try { return JSON.parse(sessionStorage.getItem("inc2:" + k) || "null"); } catch (e) { return null; } }
   function sset(k, v) { try { sessionStorage.setItem("inc2:" + k, JSON.stringify(v)); } catch (e) {} }
-  function hide(e) { if (e) e.classList.add("i2-gone"); }
+  function hide(e) { if (e) { e.classList.add("i2-gone"); e.style.setProperty("display", "none", "important"); } }
   function toast(t) { if (I.i2toast) I.i2toast(t); }
   function nameList(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " e " + a[a.length - 1]; }
   function pic(u, w) { u = u || ""; if (/^\d{9,}-/.test(u) && I.PH) u = I.PH(u, w || 120); return u; }
@@ -649,7 +649,7 @@
       var closed = /closed|lock|chius/i.test(src + " " + li.className), pinned = /pin|import|announce|annunc|fiss/i.test(src + " " + li.className);
       li.classList.toggle("i2-pin", pinned); li.classList.toggle("i2-closed", closed);
       li.setAttribute("data-st", closed ? "done" : "open");
-      if (aa && !q(".i2-st", aa)) aa.insertAdjacentHTML("afterbegin", '<span class="i2-st' + (/(^|\s)on(\s|$)/.test(li.className) ? " new" : "") + '">' + (pinned ? PIN : closed ? CAND_OFF : CAND_ON) + "</span>");
+      if (aa && !q(".i2-cnd", aa)) aa.insertAdjacentHTML("afterbegin", '<span class="i2-cnd' + (/(^|\s)on(\s|$)/.test(li.className) ? " new" : "") + '">' + (pinned ? PIN : closed ? CAND_OFF : CAND_ON) + "</span>");
       var tags = pinned ? ['<span class="i2-tag">Importante</span>'] : [];
       if (!pinned) tags.push('<span class="i2-tag">' + (closed ? (game ? "Conclusa" : "Chiusa") : "Aperta") + "</span>");
       if (bb && !q(".i2-tags", bb)) bb.insertAdjacentHTML("beforeend", '<div class="i2-tags">' + tags.join("") + "</div>");
@@ -730,7 +730,9 @@
     tb.className = "i2-tbar";
     tb.innerHTML = '<a class="i2-btn" href="/?f=' + esc(f) + '"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Torna alla sezione</a>' +
       (reply ? '<a class="i2-btn dark" href="' + esc(reply.getAttribute("href")) + '">Rispondi</a>' : "") +
-      (track ? '<a class="i2-btn' + (/disiscri|non seguire|unsub/i.test(txt(track)) ? " on" : "") + '" href="' + esc(track.getAttribute("href")) + '">' + (/disiscri|non seguire|unsub/i.test(txt(track)) ? "Segui già" : "Segui") + "</a>" : "") +
+      (track ? (/disiscri|non seguire|unsub/i.test(txt(track))
+        ? '<a class="i2-btn on" href="' + esc(track.getAttribute("href")) + '" title="Smetti di seguirla"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Seguita</a>'
+        : '<a class="i2-btn" href="' + esc(track.getAttribute("href")) + '" title="Ti arriva un gufo a ogni risposta">Segui</a>') : "") +
       '<span class="i2-pagslot"></span>';
     var tp = q(".topic");
     if (tp) tp.parentNode.insertBefore(tb, tp);
@@ -772,7 +774,7 @@
         if (lt) lt.insertAdjacentHTML("afterbegin", '<span class="i2-ph"><a class="n" href="' + esc(anchor ? anchor.getAttribute("href") : "#") + '">N° ' + (st0 + i + 1) + "</a><span>" + esc(when) + "</span></span>");
         if (rt) qa("a", rt).forEach(function (a) {
           var l = txt(a).toLowerCase();
-          if (/caratter/.test(l)) a.classList.add("i2-gone");
+          if (/caratter/.test(l)) hide(a);
           else if (/citaz|quote/.test(l)) a.textContent = "Cita";
           else if (/modific/.test(l)) a.textContent = "Modifica";
           else if (/elimin|cancell/.test(l)) a.textContent = "Elimina";
@@ -780,8 +782,33 @@
       });
     }
     dress();
+    function tidy() {
+      qa(".topic li.post").forEach(function (p) {
+        if (p.getAttribute("data-i2s")) return;
+        p.setAttribute("data-i2s", "1");
+        /* niente righe vuote in testa al testo (il codice del personaggio lascia un a capo) */
+        var cell = q("tr.center td.right table.color tr:last-child > td", p) || q("tr.center td.right table.color td", p);
+        if (cell) {
+          var n = cell.firstChild;
+          while (n && ((n.nodeType === 3 && !n.nodeValue.trim()) || (n.nodeType === 1 && n.tagName === "BR"))) { var nx = n.nextSibling; n.parentNode.removeChild(n); n = nx; }
+        }
+        /* il piede del post: la frase del personaggio, e «cita insieme» */
+        var bt = q("tr.title2.bottom td.right", p);
+        if (!bt) return;
+        bt.classList.add("i2-pfoot");
+        qa(".mini_buttons.lt, .p_up, .Break", bt).forEach(hide);
+        var lab = q(".rt label", bt); if (lab) lab.textContent = "Cita insieme";
+        var pg = p.getAttribute("data-pg");
+        if (pg && I.d && I.d.byT) I.d.byT(pg).then(function (c) {
+          var f = c && (c.citazione || c.frase);
+          if (f && !q(".i2-sig", bt)) bt.insertAdjacentHTML("afterbegin", '<div class="i2-sig">«' + esc(String(f).replace(/^[«"“]+|[»"”]+$/g, "")) + "»</div>");
+        });
+      });
+    }
+    tidy();
+    setTimeout(tidy, 400);
     var ol = q(".topic ol.List") || q(".topic");
-    if (ol) new MutationObserver(dress).observe(ol, { childList: true });
+    if (ol) new MutationObserver(function () { dress(); tidy(); }).observe(ol, { childList: true });
 
     /* la risposta rapida: un foglio, non un modulo */
     var fr = q("#newReply .fast.send") || q("#newReply");
