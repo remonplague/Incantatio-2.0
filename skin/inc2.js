@@ -961,6 +961,43 @@
     paint();
   }
 
+  function servicePage() {
+    var B = d.body, U = I.u || {};
+    if (q("#i2bx") || /^(board|forum|topic)$/.test(B.id) || /(^|\s)error(\s|$)/.test(B.className) || q("#inc-gate")) return;
+    var act = String((U.param && U.param("act")) || "").toLowerCase(), code = String((U.param && U.param("CODE")) || "");
+    if (!act || act === "profile") return;
+    var N = I.NAMES || {}, f = (U.param && U.param("f")) || "", t = (U.param && U.param("t")) || "";
+    var navs = qa(".container > ul.nav li a").map(txt), topicName = t ? navs[navs.length - 1] || "" : "";
+    var o = { k: "", title: "", lead: "", art: ART_OFF };
+    var albo = q(".inc-albo-h");
+    if (act === "post") {
+      o.title = code === "00" ? "Nuova discussione" : code === "08" ? "Modifica il messaggio" : code === "06" ? "Rispondi citando" : "Rispondi";
+      o.lead = topicName ? "In «" + topicName + "»" : (N[f] ? "In " + N[f] : "");
+      o.art = U.isGame && U.isGame(f) ? ART_GAME : ART_OFF;
+    } else if (act === "search") { o.title = "Accio"; o.lead = "Una sezione, un personaggio, una giocata: chiamala per nome e arriva."; }
+    else if (act === "members") { o.title = "L’albo degli iscritti"; o.lead = "Tutti i maghi e le streghe che firmano queste pagine."; }
+    else if (act === "online") { o.title = "Chi c’è al castello"; o.lead = "Chi sta leggendo in questo momento, e quale pagina ha aperto."; }
+    else if (act === "msg") { o.title = code === "4" ? "Scrivi una lettera" : "La Gufiera"; o.lead = "Lettere private: arrivano col gufo, restano tra voi."; }
+    else if (act === "usercp") { o.title = "Il tuo baule"; o.lead = "Impostazioni, avatar, firma e notifiche."; }
+    else if (act === "track") { o.title = "Le discussioni che segui"; o.lead = "Ti arriva un gufo a ogni risposta."; }
+    else if (act === "login") return;
+    else { o.title = txt(q(".container h2.mtitle")) || (d.title.split(" - ")[0] || "Incantatio"); }
+    if (albo) { hide(albo); }
+    var cr = ['<a href="/">Incantatio</a>'];
+    if (f && N[f]) cr.push('<a href="/?f=' + esc(f) + '">' + esc(N[f]) + "</a>");
+    if (t && topicName) cr.push('<a href="/?t=' + esc(t) + '">' + esc(topicName) + "</a>");
+    B.classList.add("i2-svc", "i2-svc-" + act);
+    band({ crumbs: cr.join("<i>›</i>"), title: o.title, lead: o.lead, art: o.art, cls: "is-svc" });
+    qa(".container > ul.nav").forEach(hide);
+    /* il modulo di scrittura come la risposta rapida */
+    var send = q(".container > .send");
+    if (send && !send.classList.contains("i2-reply")) {
+      send.classList.add("i2-reply", "i2-full");
+      var tt = q(".skin_tbl > table.mback", send); if (tt) hide(tt);
+      replyDress(send, !!(U.isGame && U.isGame(f)));
+    }
+  }
+
   /* =================================================================
      IL SISTEMA DI GIOCO (Forged in the Dark): una discussione con #sistema
      ================================================================= */
@@ -989,7 +1026,7 @@
   function systemPosts() {
     qa(".topic li.post").forEach(function (p) {
       var cell = q("tr.center td.right table.color tr:last-child > td", p) || q("tr.center td.right table.color td", p);
-      if (!cell || cell.getAttribute("data-i2sys") || !/#sistema\b/i.test(cell.textContent || "")) return;
+      if (!cell || cell.getAttribute("data-i2sys") || !/#sistema(?![a-z])/.test(cell.textContent || "")) return;
       cell.setAttribute("data-i2sys", "1");
       var h = systemHTML(); if (!h) return;
       p.classList.add("i2-syspost");
@@ -999,10 +1036,10 @@
   I.turnOf = turnOf;
   window.DONI_PAGES = function () {
     function safe(fn, n) { try { fn(); } catch (x) { if (window.console) console.warn("Incantatio 2.0 · " + n, x); } }
-    safe(sectionPage, "sezione");
-    safe(topicPage, "discussione");
-    safe(servicePage, "servizio");
-    safe(systemPosts, "sistema");
+    safe(function () { sectionPage(); }, "sezione");
+    safe(function () { topicPage(); }, "discussione");
+    safe(function () { servicePage(); }, "servizio");
+    safe(function () { systemPosts(); }, "sistema");
     /* il vecchio selettore a tutto schermo non serve: c'è «Entri come» */
     var kill = function () { qa(".inc-pick").forEach(function (m) { m.remove(); }); };
     kill();
@@ -2170,7 +2207,7 @@
       '<p class="i2-fs-role">' + esc(subOf(c)) + "</p>" + (c.citazione ? "<blockquote>«" + esc(c.citazione.replace(/^["“«]|["”»]$/g, "")) + "»</blockquote>" : "") +
       '<dl class="i2-fs-facts">' + facts.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl></div></header>" +
       (parts.length > 1 ? '<nav class="i2-fs-tabs" aria-label="Nel fascicolo">' + parts.map(function (x, n) { return '<a href="#ds-' + x.id + '"' + (n ? "" : ' class="on"') + "><i>" + roman(n + 1) + "</i>" + x.t + "</a>"; }).join("") + "</nav>" : "") +
-      '<div class="i2-fs-body">' + parts.map(function (x) { return x.h; }).join("") + "</div></article>";
+      '<div class="i2-fs-body">' + (function () { var run = 0; parts.forEach(function (x, i) { var w = x.h.indexOf('class="i2-fs-s wide"') === 0 || x.h.indexOf('<section class="i2-fs-s wide"') === 0; if (!w) run++; var nx = parts[i + 1], nw = !nx || nx.h.indexOf('<section class="i2-fs-s wide"') === 0; if (!w && nw) { if (run % 2) x.h = x.h.replace('<section class="i2-fs-s"', '<section class="i2-fs-s wide"'); run = 0; } }); return parts.map(function (x) { return x.h; }).join(""); })() + "</div></article>";
   }
   function bonds(s) {
     var rows = String(s || "").split("\n").filter(function (l) { return l.trim(); });
