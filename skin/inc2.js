@@ -1045,6 +1045,7 @@
     safe(function () { systemPosts(); }, "sistema");
     safe(function () { if (I.i2manuale) I.i2manuale(); }, "manuale");
     safe(function () { if (I.i2profilo) I.i2profilo(); }, "profilo");
+    safe(function () { if (I.i2gazzetta) I.i2gazzetta(); }, "gazzetta");
     /* il vecchio selettore a tutto schermo non serve: c'è «Entri come» */
     var kill = function () { qa(".inc-pick").forEach(function (m) { m.remove(); }); };
     kill();
@@ -1639,6 +1640,11 @@
   function capOrder(t) { for (var i = 0; i < ORD.length; i++) if (new RegExp(ORD[i], "i").test(t)) return i; return 9; }
   function cleanPost(h) {
     h = String(h || "").replace(/<span class="edit">[\s\S]*?<\/span>/gi, "");
+    h = h.replace(/\[(\/?)(b|i|u|s)\]/gi, "<$1$2>")
+      .replace(/\[url=([^\]]+)\]([\s\S]*?)\[\/url\]/gi, function (m, u, t) { return /^\s*javascript:/i.test(u) ? t : '<a href="' + u.replace(/"/g, "") + '">' + t + "</a>"; })
+      .replace(/\[url\]([\s\S]*?)\[\/url\]/gi, function (m, u) { return /^\s*javascript:/i.test(u) ? u : '<a href="' + u.replace(/"/g, "") + '">' + u + "</a>"; })
+      .replace(/\[\/?(color|size|font|center|right|left|justify|quote|code|spoiler|hr)[^\]]*\]/gi, "")
+      .replace(/\r?\n/g, "<br>");
     /* il capitolo del sistema si disegna da solo */
     if (/#sistema(?![a-z])/.test(h.replace(/<[^>]+>/g, " "))) return I.i2sysHTML ? I.i2sysHTML() : h;
     var paras = h.split(/(?:<br\s*\/?>\s*){2,}/i).map(function (b) { return b.replace(/^(\s*<br\s*\/?>)+|(<br\s*\/?>\s*)+$/gi, "").trim(); }).filter(Boolean);
@@ -2335,6 +2341,147 @@
   if (CALM) PRANKS.splice(2, 2);
   if (d.readyState === "complete") setTimeout(start, 400); else addEventListener("load", function () { setTimeout(start, 400); });
   I.pixState = st; I.pixObjects = OBJ;
+})();
+
+/* =====================================================================
+   Incantatio 2.0 · LA GAZZETTA DEL PROFETA
+   La discussione della Gazzetta (in Bacheca) diventa un giornale vero:
+   ogni messaggio che comincia con #gazzetta è un'edizione, l'ultima è
+   in prima pagina e le altre stanno nell'archivio. Lo staff scrive
+   l'edizione con righe semplici:
+     Edizione: lunedì 22 dicembre 1986   Prezzo: 5 Falci
+     === Rubrica          (Prima pagina, Ministero, Hogwarts, Annunci, Il tempo…)
+     Titolo: …  Occhiello: …  Firma: …  Immagine: indirizzo
+     poi il testo, a paragrafi.
+   I titoli dell'ultima edizione scorrono anche nella striscia della prima pagina.
+   ===================================================================== */
+(function () {
+  var I = (window.INC = window.INC || {});
+  var d = document;
+  var T = "81322744";
+  I.GAZ_T = T;
+  function q(s, r) { return (r || d).querySelector(s); }
+  function qa(s, r) { return [].slice.call((r || d).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function ls(k, v) { try { if (arguments.length > 1) localStorage.setItem(k, JSON.stringify(v)); else return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  var C = ls("inc2:gaz");
+  if (C && C.titles && C.titles.length && !(I.GAZZETTA && I.GAZZETTA.length)) I.GAZZETTA = C.titles;
+
+  function plain(html) {
+    var t = d.createElement("textarea");
+    t.innerHTML = String(html || "").replace(/<span class="edit">[\s\S]*?<\/span>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "");
+    return t.value.replace(/\[\/?(b|i|u|s|color|size|font|center|right|left|justify)[^\]]*\]/gi, "").replace(/\r/g, "");
+  }
+  function parse(html, when) {
+    var lines = plain(html).split("\n"), ed = { ed: "", price: "", arts: [], when: when || "" }, cur = null, buf = [];
+    function flush() { if (cur) { cur.body = buf.join("\n").split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean); ed.arts.push(cur); } buf = []; }
+    lines.forEach(function (ln) {
+      var s = ln.trim();
+      if (/^#gazzetta\b/i.test(s)) return;
+      var h = s.match(/^={2,}\s*(.+?)\s*=*$/);
+      if (h) { flush(); cur = { rub: h[1], title: "", kick: "", by: "", img: "", body: [] }; return; }
+      var m = s.match(/^(Edizione|Prezzo|Titolo|Occhiello|Firma|Immagine)\s*:\s*(.*)$/i);
+      if (m) {
+        var k = m[1].toLowerCase(), v = m[2].trim();
+        if (!cur) { if (k === "edizione") ed.ed = v; else if (k === "prezzo") ed.price = v; return; }
+        if (k === "titolo") cur.title = v; else if (k === "occhiello") cur.kick = v; else if (k === "firma") cur.by = v; else if (k === "immagine") cur.img = (v.match(/https?:\/\/\S+/) || [""])[0];
+        return;
+      }
+      if (cur) buf.push(ln);
+    });
+    flush();
+    return ed;
+  }
+  var SIDE = /^(annunci|il tempo|meteo|lettere|necrologi|piccoli annunci)/i;
+  function paras(a, drop) {
+    return a.body.map(function (p, i) { return "<p" + (drop && i === 0 ? ' class="dc"' : "") + ">" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("");
+  }
+  function figure(a, cls) {
+    return a.img ? '<figure class="i2-gz-ph ' + (cls || "") + '"><div class="mv"><img src="' + esc(a.img) + '" alt="" referrerpolicy="no-referrer" loading="lazy"></div><figcaption>' + esc(a.kick || a.title) + "</figcaption></figure>" : "";
+  }
+  function render(ed, all, idx, staff, reply) {
+    var main = ed.arts.filter(function (a) { return !SIDE.test(a.rub); }), side = ed.arts.filter(function (a) { return SIDE.test(a.rub); });
+    var front = main[0], rest = main.slice(1);
+    var num = all.length - idx;
+    return '<article class="i2-gz" data-ed="' + idx + '">' +
+      '<header class="i2-gz-mast"><div class="i2-gz-row"><span>Edizione n° ' + num + "</span><span>" + esc(ed.ed || ed.when) + "</span><span>" + esc(ed.price || "5 Falci") + "</span></div>" +
+      '<h1><span>La Gazzetta</span><i>del</i><span>Profeta</span></h1>' +
+      '<div class="i2-gz-row sub"><span>Londra · Diagon Alley</span><span>Notizie, scandali e incantesimi da tutta la Gran Bretagna magica</span><span>Consegna via gufo</span></div></header>' +
+      (front ? '<section class="i2-gz-front">' + '<div class="k">' + esc(front.rub) + "</div><h2>" + esc(front.title) + "</h2>" + (front.kick ? '<p class="oc">' + esc(front.kick) + "</p>" : "") + (front.by ? '<p class="by">di ' + esc(front.by) + "</p>" : "") +
+        '<div class="i2-gz-fbody' + (front.img ? " has-ph" : "") + '">' + figure(front, "big") + '<div class="cols">' + paras(front, true) + "</div></div></section>" : "") +
+      '<div class="i2-gz-lower"><div class="i2-gz-grid">' + rest.map(function (a) {
+        return '<section class="i2-gz-a"><div class="k">' + esc(a.rub) + "</div><h3>" + esc(a.title) + "</h3>" + (a.kick ? '<p class="oc">' + esc(a.kick) + "</p>" : "") + (a.by ? '<p class="by">di ' + esc(a.by) + "</p>" : "") + figure(a) + paras(a) + "</section>";
+      }).join("") + "</div>" +
+      (side.length ? '<aside class="i2-gz-side">' + side.map(function (a) {
+        var ann = /annunci/i.test(a.rub);
+        return '<section class="i2-gz-box' + (ann ? " is-ann" : "") + '"><h4>' + esc(a.rub) + "</h4>" + (a.title ? "<b>" + esc(a.title) + "</b>" : "") + (ann ? a.body.join("\n").split("\n").filter(Boolean).map(function (l) { return '<p class="ad">' + esc(l) + "</p>"; }).join("") : paras(a)) + "</section>";
+      }).join("") + "</aside>" : "") + "</div>" +
+      '<footer class="i2-gz-foot"><div class="arch"><span>Archivio</span>' + all.map(function (e, i) { return '<button type="button" data-gz="' + i + '"' + (i === idx ? ' class="on"' : "") + ">n° " + (all.length - i) + " · " + esc(e.ed || e.when) + "</button>"; }).join("") + "</div>" +
+      (staff && reply ? '<a class="i2-btn" href="' + esc(reply) + '">Nuova edizione</a>' : "") + "</footer></article>";
+  }
+
+  function load() {
+    var U = I.u || {};
+    if (!U.api) return Promise.reject();
+    return U.api("/api.php?t=" + T).then(function (j) {
+      var pages = (j.info && j.info.pages) || 1, msgs = j.messages || [];
+      var more = pages > 1 ? U.api("/api.php?t=" + T + "&st=" + (pages - 1) * 30).then(function (k) { return k.messages || []; }) : Promise.resolve([]);
+      return more.then(function (m2) {
+        var seen = {}, eds = [];
+        msgs.concat(m2).forEach(function (m) {
+          if (seen[m.id]) return; seen[m.id] = 1;
+          if (!/#gazzetta\b/i.test(plain(m.content))) return;
+          var e = parse(m.content, (m.date || "").slice(0, 10)); e.id = m.id;
+          if (e.arts.length) eds.push(e);
+        });
+        eds.reverse();
+        if (eds[0]) {
+          var titles = eds[0].arts.filter(function (a) { return a.title && !SIDE.test(a.rub); }).map(function (a) { return a.title; });
+          ls("inc2:gaz", { at: Date.now(), titles: titles, ed: eds[0].ed });
+          I.GAZZETTA = titles;
+        }
+        return eds;
+      });
+    });
+  }
+
+  function topicPage() {
+    var U = I.u || {};
+    if (d.body.id !== "topic" || String(U.tid ? U.tid() : "") !== T || q(".i2-gz")) return;
+    d.body.classList.add("i2-gzp");
+    var list = q(".topic ol.List") || q(".topic .List");
+    var host = d.createElement("div"); host.className = "i2-gz-host"; host.innerHTML = '<p class="i2-empty">Si stampa la Gazzetta…</p>';
+    if (list) list.parentNode.insertBefore(host, list);
+    var staff = U.isStaff ? U.isStaff() : false;
+    var reply = (q('.navsub a[href*="CODE=02"]') || {}).href || "";
+    if (list && !staff) list.style.setProperty("display", "none", "important");
+    if (!staff) qa("#newReply, .i2-reply").forEach(function (x) { x.style.setProperty("display", "none", "important"); });
+    if (staff && list) { list.classList.add("i2-gz-src"); list.insertAdjacentHTML("beforebegin", '<p class="i2-gz-note">Qui sotto ci sono le edizioni come le ha scritte lo staff. Per un’edizione nuova, rispondi con un messaggio che comincia con <b>#gazzetta</b>.</p>'); }
+    load().then(function (eds) {
+      if (!eds.length) { host.innerHTML = '<p class="i2-empty">La rotativa è ferma: nessuna edizione, per ora.</p>'; return; }
+      function show(i) {
+        host.innerHTML = render(eds[i], eds, i, staff, reply);
+        qa("[data-gz]", host).forEach(function (b) { b.addEventListener("click", function () { show(+b.getAttribute("data-gz")); host.scrollIntoView({ behavior: "smooth", block: "start" }); }); });
+      }
+      show(0);
+    }).catch(function () { host.innerHTML = '<p class="i2-empty">La Gazzetta non è arrivata: il gufo si è perso.</p>'; });
+  }
+  function ticker() {
+    if (d.body.id !== "board") return;
+    var tk = q("#i2ticker");
+    if (tk && !tk.getAttribute("data-gz")) {
+      tk.setAttribute("data-gz", "1");
+      tk.style.cursor = "pointer";
+      tk.addEventListener("click", function () { location.assign("/?t=" + T); });
+      var lab = q(".lab", tk); if (lab) lab.innerHTML = '<a href="/?t=' + T + '" style="color:inherit;text-decoration:none">La Gazzetta</a>';
+    }
+    load().then(function (eds) {
+      var run = tk && q(".run", tk);
+      if (!run || !eds.length || !I.GAZZETTA || !I.GAZZETTA.length) return;
+      run.innerHTML = (I.GAZZETTA.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("")).repeat(2);
+    }).catch(function () {});
+  }
+  I.i2gazzetta = function () { try { topicPage(); } catch (e) {} try { ticker(); } catch (e) {} };
 })();
 
 /* =====================================================================
