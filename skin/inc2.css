@@ -69,7 +69,7 @@ html.inc-skin ::selection { background: var(--gold); color: #13110f; }
 html.inc-skin a { color: var(--ink); text-decoration: none; transition: color .2s, background-color .2s, border-color .2s, opacity .2s; }
 html.inc-skin a:hover { color: var(--silver); text-decoration: none; }
 html.inc-skin b, html.inc-skin strong { color: inherit; font-weight: 600; }
-html.inc-skin * { scrollbar-width: thin; scrollbar-color: var(--ink4) transparent; }
+/* le barre di scorrimento sono disegnate in Colori e stili (::-webkit-scrollbar) */
 html.inc-skin [hidden], html.inc-skin .inc-hidden { display: none !important; }
 html.inc-skin .inc-ico { fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; vertical-align: middle; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
@@ -87,7 +87,7 @@ html.inc-skin a { color: var(--ink); text-decoration: none; transition: color .2
 html.inc-skin a:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 html.inc-skin b, html.inc-skin strong { color: var(--ink); font-weight: 600; }
 html.inc-skin hr { border: 0; border-top: 1px solid var(--hair2); }
-html.inc-skin * { scrollbar-width: thin; scrollbar-color: var(--ink4) transparent; }
+/* le barre di scorrimento sono disegnate in Colori e stili (::-webkit-scrollbar) */
 html.inc-skin [hidden] { display: none !important; }
 html.inc-skin .container { width: auto !important; max-width: var(--w) !important; margin: 0 auto !important; padding: 0 28px 40px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
 html.inc-skin .container { text-align: left; }
@@ -1579,8 +1579,8 @@ html.inc-skin .i2h span { color: var(--n-ink3); font: 400 12px/1.3 var(--n-sc); 
 html.inc-skin .i2h::after { content: ""; flex: 1; align-self: center; height: 1px; background: var(--n-hair2); }
 html.inc-skin .i2st { padding: 0; }
 html.inc-skin .i2who { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 0 0 46px; }
-html.inc-skin .i2panel { padding: 18px 20px; border: 1px solid var(--n-hair2); }
-html.inc-skin .i2panel h3 { margin: 0 0 12px; color: var(--n-ink); font: 700 17px/1 var(--n-display); letter-spacing: .04em; text-transform: uppercase; }
+html.inc-skin .i2panel { padding: 18px 20px; border: 1px solid var(--n-hair2); text-align: left; }
+html.inc-skin .i2panel h3 { margin: 0 0 12px; text-align: left; color: var(--n-ink); font: 700 17px/1 var(--n-display); letter-spacing: .04em; text-transform: uppercase; }
 html.inc-skin .i2online { display: flex; flex-wrap: wrap; gap: 10px; min-height: 38px; }
 html.inc-skin .i2on0 { color: var(--n-ink3); font: italic 400 15.5px/1.4 var(--n-it); }
 html.inc-skin .i2on { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border: 1px solid var(--n-hair); border-radius: 999px; background: var(--n-soft); color: var(--n-ink) !important; font: italic 400 15.5px/1 var(--n-it); text-decoration: none !important; }
@@ -1649,6 +1649,23 @@ html.inc-skin body.error .container > ul.nav { display: none !important; }
 html.inc-skin .menuwrap > ul > li.i2-open > ul > li.i2mh { display: block !important; margin: 6px 0 0 !important; padding: 10px 10px 4px !important; border-top: 1px solid rgba(21, 18, 15, .12) !important; color: #7a6a56 !important; font: 400 10.5px/1 var(--n-sc) !important; letter-spacing: .2em; text-transform: uppercase; }
 html.inc-skin .menuwrap > ul.left > li.i2me > a { gap: 8px; padding: 3px 12px 3px 3px !important; background: rgba(241, 231, 207, .08) !important; }
 html.inc-skin .menuwrap > ul.left > li.i2me > a .nick { font: italic 400 15px/1 var(--n-it) !important; }
+html.inc-skin ::-webkit-scrollbar { width: 13px; height: 13px; }
+html.inc-skin ::-webkit-scrollbar-track { background: #e6d8b6; box-shadow: inset 1px 0 0 rgba(26, 22, 18, .14); }
+html.inc-skin ::-webkit-scrollbar-thumb { min-height: 48px; border: 3px solid #e6d8b6; border-radius: 999px; background: #6d5b4d; }
+html.inc-skin ::-webkit-scrollbar-thumb:hover { background: #1a1612; }
+html.inc-skin ::-webkit-scrollbar-thumb:active { background: #8e201c; }
+html.inc-skin ::-webkit-scrollbar-corner { background: #e6d8b6; }
+html.inc-skin ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+html.inc-skin.inc-nox ::-webkit-scrollbar-track { background: #191613; box-shadow: inset 1px 0 0 rgba(238, 227, 200, .1); }
+html.inc-skin.inc-nox ::-webkit-scrollbar-thumb { border-color: #191613; background: #8d7d64; }
+html.inc-skin.inc-nox ::-webkit-scrollbar-thumb:hover { background: #eee3c8; }
+html.inc-skin.inc-nox ::-webkit-scrollbar-thumb:active { background: #c2a467; }
+html.inc-skin.inc-nox ::-webkit-scrollbar-corner { background: #191613; }
+html.inc-skin .menuwrap ::-webkit-scrollbar { width: 9px; }
+html.inc-skin .i2-chat ::-webkit-scrollbar { width: 9px; }
+html.inc-skin #pzcL::-webkit-scrollbar { width: 9px; }
+html.inc-skin .menuwrap ::-webkit-scrollbar-track { background: #f1e7cf; box-shadow: none; }
+html.inc-skin .menuwrap ::-webkit-scrollbar-thumb { border-color: #f1e7cf; }
 @keyframes i2menupop { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes i2errowl { to { transform: translate(calc(100vw + 220px), -60px); } }
 @media (max-width: 880px) {
@@ -1704,7 +1721,7 @@ html.inc-skin .i2-news .stamp { display: grid; place-content: center; height: 50
 html.inc-skin .i2-news .stamp small { display: block; margin-top: 3px; font: 400 9px/1 var(--f-label); letter-spacing: .2em; text-transform: uppercase; }
 html.inc-skin .i2-news b { display: block; color: var(--ink); font: 600 16px/1.2 var(--f-body); }
 html.inc-skin .i2-news em { display: block; margin: 3px 0 0; color: var(--ink2); font: 400 15.5px/1.4 var(--f-body); font-style: normal; }
-html.inc-skin .i2-chat ol { flex: 1; height: 236px; margin: 0 !important; padding: 10px 16px !important; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+html.inc-skin .i2-chat ol { flex: 1; height: 236px; margin: 0 !important; padding: 10px 16px !important; overflow-y: auto; list-style: none; }
 html.inc-skin .i2-chat li.pzm { display: grid !important; grid-template-columns: 28px 1fr; gap: 9px; margin: 0 0 10px !important; padding: 0 !important; border: 0 !important; background: none !important; font: 400 15.5px/1.35 var(--f-body); text-align: left !important; }
 html.inc-skin .i2-chat li.pzm.cont .b { grid-column: 2; }
 html.inc-skin .i2-chat li.pzm .av { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--plate); color: var(--plateFg); font: 700 13px/1 var(--f-display); font-style: normal; box-shadow: none; }
@@ -1929,3 +1946,4 @@ html.inc-skin .inc-fd-dote span { display: block; margin-top: 4px; color: var(--
 /* la tessera dell'account: i bottoni sono link */
 html.inc-skin .i2-ucard .i2-acts a { text-decoration: none !important; }
 html.inc-skin .i2-ucard .i2-uav .i2-ini { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 75px 75px 4px 4px; font-size: 48px; }
+html.inc-skin .i2-cnt span { display: block; }

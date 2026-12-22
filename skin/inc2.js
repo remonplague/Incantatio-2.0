@@ -70,6 +70,8 @@
   };
   var FI = {}, S = I.S || {};
   function setFi(k, ids) { ids.forEach(function (x) { if (x) FI[String(x)] = k; }); }
+  function initFI() {
+  S = I.S || S;
   setFi("bacheca", [S.bacheca]); setFi("manuale", [S.manuale]); setFi("schedario", [S.schedario]); setFi("sigillo", [S.approvate]);
   setFi("lapide", [S.cimitero]); setFi("maschera", [S.png]); setFi("cuore", [S.cercasi, S.platonici, S.romantici, S.famiglia, S.nemici]);
   setFi("tazza", [S.chiacchiere]); setFi("scacchi", [S.giochi]); setFi("gufo", [S.alleanze]); setFi("archivio", [S.concluse]);
@@ -80,6 +82,8 @@
   setFi("cabina", ["65123346"]); setFi("fontana", ["65123536"]); setFi("bilancia", ["65123537"]); setFi("occhio", ["65123538"]); setFi("treno", ["65123539"]);
   setFi("villaggio", ["65123348"]); setFi("maniero", ["65123540"]); setFi("brughiera", ["65123349"]); setFi("sbarre", ["65123350"]); setFi("citta", ["65123351", "65123352"]);
   setFi("globo", ["65123353", "65123354"]);
+  }
+  initFI();
   function icoSvg(k, cls) { return '<svg class="i2-ico ' + (cls || "") + '" viewBox="0 0 32 32" aria-hidden="true">' + (IC[k] || IC.bacchetta) + "</svg>"; }
   I.DONI_IC = IC;
 
@@ -162,6 +166,7 @@
     if (window.DONI.done) return;
     window.DONI.done = true;
     var H = d.documentElement, B = d.body, U = I.u || {}, C = I.c || {};
+    initFI();
     H.classList.add("doni");
     var BOARD = B.id === "board", ACT = (U.param ? U.param("act") : "") || "";
 
@@ -309,7 +314,7 @@
         var id = f.id.slice(1), aa = q(".aa", f), yy = q(".yy", f), zz = q(".zz", f);
         if (aa && !q(".i2-fico", aa)) aa.insertAdjacentHTML("afterbegin", '<span class="i2-fico' + (/(^|\s)on(\s|$)/.test(f.className) ? " new" : "") + '">' + icoSvg(FI[id] || (I.PLACES && I.PLACES[id] ? "torre" : "bacchetta")) + "</span>");
         var n = (yy ? txt(yy) : "").match(/\d[\d.]*/g) || [], top = parseInt(String(n[0] || "0").replace(/\./g, ""), 10) || 0, rep = parseInt(String(n[1] || "0").replace(/\./g, ""), 10) || 0;
-        if (yy) yy.insertAdjacentHTML("beforeend", '<div class="i2-cnt"><b>' + top.toLocaleString("it-IT") + "</b> discussion" + (top === 1 ? "e" : "i") + "<br><b>" + (top + rep).toLocaleString("it-IT") + "</b> messagg" + (top + rep === 1 ? "io" : "i") + "</div>");
+        if (yy) yy.insertAdjacentHTML("beforeend", '<div class="i2-cnt"><span><b>' + top.toLocaleString("it-IT") + "</b> discussion" + (top === 1 ? "e" : "i") + "</span><span><b>" + (top + rep).toLocaleString("it-IT") + "</b> messagg" + (top + rep === 1 ? "io" : "i") + "</span></div>");
         var where = zz && q(".where a", zz), who = zz && q(".who a", zz), when = zz && q(".when", zz);
         if (zz) {
           if (where) {
@@ -868,7 +873,8 @@
       var out = [], cur = null;
       function flush() { if (cur && (cur.textContent.trim() || q("img, svg, iframe", cur))) out.push(cur); cur = null; }
       [].slice.call(cell.childNodes).forEach(function (n) {
-        if (n.nodeType === 1 && n.tagName === "BR") { flush(); return; }
+        if (n.nodeType === 1 && n.tagName === "BR") { flush(); n.parentNode.removeChild(n); return; }
+        if (n.nodeType === 3 && !cur && !n.nodeValue.trim()) { n.parentNode.removeChild(n); return; }
         if (n.nodeType === 1 && BLOCK.test(n.tagName)) { flush(); out.push(n); return; }
         if (n.nodeType === 8) return;
         if (!cur) { cur = d.createElement("p"); cur.className = "i2-p"; }
@@ -915,23 +921,14 @@
   }
   /* la risposta come nel prototipo: a sinistra il ritratto di chi scrive, a destra il foglio */
   function replyDress(fr, game) {
-    var tbl = q(":scope > .skin_tbl", fr) || fr, who = q(".inc-who", fr), sel = who && q("select", who);
-    var bottomLeft = q(".bottom-editor > .left", fr) || q(".bottom-addons > div", fr);
-    if (sel && bottomLeft && !q(".i2-as", fr)) {
-      var as = d.createElement("label");
-      as.className = "i2-as";
-      as.textContent = "Scrivi come ";
-      as.appendChild(sel);
-      bottomLeft.insertBefore(as, bottomLeft.firstChild);
-    }
-    var ta = q("textarea#Post", fr);
-    if (!I.d || !I.d.mine || !I.d.byT) { fr.classList.add("i2-nomini"); return; }
-    var mini = d.createElement("div");
-    mini.className = "i2-rmini";
-    tbl.insertBefore(mini, tbl.firstChild);
+    var tbl = q(":scope > .skin_tbl", fr) || fr, ta = q("textarea#Post", fr), sel = null;
+    var mini = null;
+    if (I.d && I.d.byT && (game || q(".inc-who", fr))) { mini = d.createElement("div"); mini.className = "i2-rmini"; tbl.insertBefore(mini, tbl.firstChild); }
+    else fr.classList.add("i2-nomini");
     function paint() {
+      if (!mini) return;
       var t = (sel && sel.value) || (I.d.current && I.d.current());
-      if (!t) { mini.innerHTML = ""; fr.classList.add("i2-nomini"); return; }
+      if (!t) { fr.classList.add("i2-nomini"); return; }
       I.d.byT(t).then(function (c) {
         if (!c) { fr.classList.add("i2-nomini"); return; }
         fr.classList.remove("i2-nomini");
@@ -940,53 +937,28 @@
         mini.innerHTML = "";
         if (av) mini.appendChild(av);
         mini.insertAdjacentHTML("beforeend", "<b>" + esc(c.nome) + "</b>");
-        if (ta && !ta.getAttribute("data-i2ph")) { ta.setAttribute("data-i2ph", "1"); ta.placeholder = "Scrivi come " + c.nome + "…"; }
-        else if (ta) ta.placeholder = "Scrivi come " + c.nome + "…";
+        if (ta) ta.placeholder = "Scrivi come " + c.nome + "…";
       });
     }
-    if (!game && !sel) { fr.classList.add("i2-nomini"); mini.remove(); return; }
+    /* il «Scrivi come» del motore arriva dopo: lo si porta nella riga in basso appena c'e' */
+    var tries = 0;
+    (function grab() {
+      var who = q(".inc-who", fr), s2 = who && q("select", who);
+      var bottomLeft = q(".bottom-editor > .left", fr) || q(".bottom-addons > div", fr);
+      if (s2 && bottomLeft && !q(".i2-as", fr)) {
+        sel = s2;
+        var as = d.createElement("label");
+        as.className = "i2-as";
+        as.appendChild(d.createTextNode("Scrivi come "));
+        as.appendChild(sel);
+        bottomLeft.insertBefore(as, bottomLeft.firstChild);
+        sel.addEventListener("change", paint);
+        paint();
+        return;
+      }
+      if (++tries < 20) setTimeout(grab, 250); else paint();
+    })();
     paint();
-    if (sel) sel.addEventListener("change", paint);
-  }
-
-  /* =================================================================
-     LE PAGINE DI SERVIZIO: scrivere, cercare, l'albo, la posta, il baule
-     ================================================================= */
-  function servicePage() {
-    var B = d.body, U = I.u || {};
-    if (q("#i2bx") || /^(board|forum|topic)$/.test(B.id) || /(^|\s)error(\s|$)/.test(B.className) || q("#inc-gate")) return;
-    var act = String((U.param && U.param("act")) || "").toLowerCase(), code = String((U.param && U.param("CODE")) || "");
-    if (!act || act === "profile") return;
-    var N = I.NAMES || {}, f = (U.param && U.param("f")) || "", t = (U.param && U.param("t")) || "";
-    var navs = qa(".container > ul.nav li a").map(txt), topicName = t ? navs[navs.length - 1] || "" : "";
-    var o = { k: "", title: "", lead: "", art: ART_OFF };
-    var albo = q(".inc-albo-h");
-    if (act === "post") {
-      o.title = code === "00" ? "Nuova discussione" : code === "08" ? "Modifica il messaggio" : code === "06" ? "Rispondi citando" : "Rispondi";
-      o.lead = topicName ? "In «" + topicName + "»" : (N[f] ? "In " + N[f] : "");
-      o.art = U.isGame && U.isGame(f) ? ART_GAME : ART_OFF;
-    } else if (act === "search") { o.title = "Accio"; o.lead = "Una sezione, un personaggio, una giocata: chiamala per nome e arriva."; }
-    else if (act === "members") { o.title = "L’albo degli iscritti"; o.lead = "Tutti i maghi e le streghe che firmano queste pagine."; }
-    else if (act === "online") { o.title = "Chi c’è al castello"; o.lead = "Chi sta leggendo in questo momento, e quale pagina ha aperto."; }
-    else if (act === "msg") { o.title = code === "4" ? "Scrivi una lettera" : "La Gufiera"; o.lead = "Lettere private: arrivano col gufo, restano tra voi."; }
-    else if (act === "usercp") { o.title = "Il tuo baule"; o.lead = "Impostazioni, avatar, firma e notifiche."; }
-    else if (act === "track") { o.title = "Le discussioni che segui"; o.lead = "Ti arriva un gufo a ogni risposta."; }
-    else if (act === "login") return;
-    else { o.title = txt(q(".container h2.mtitle")) || (d.title.split(" - ")[0] || "Incantatio"); }
-    if (albo) { hide(albo); }
-    var cr = ['<a href="/">Incantatio</a>'];
-    if (f && N[f]) cr.push('<a href="/?f=' + esc(f) + '">' + esc(N[f]) + "</a>");
-    if (t && topicName) cr.push('<a href="/?t=' + esc(t) + '">' + esc(topicName) + "</a>");
-    B.classList.add("i2-svc", "i2-svc-" + act);
-    band({ crumbs: cr.join("<i>›</i>"), title: o.title, lead: o.lead, art: o.art, cls: "is-svc" });
-    qa(".container > ul.nav").forEach(hide);
-    /* il modulo di scrittura come la risposta rapida */
-    var send = q(".container > .send");
-    if (send && !send.classList.contains("i2-reply")) {
-      send.classList.add("i2-reply", "i2-full");
-      var tt = q(".skin_tbl > table.mback", send); if (tt) hide(tt);
-      replyDress(send, !!(U.isGame && U.isGame(f)));
-    }
   }
 
   I.turnOf = turnOf;
